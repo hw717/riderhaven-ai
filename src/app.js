@@ -477,11 +477,19 @@ function initVoicePlugin() {
     }
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const isWeChat = /MicroMessenger/i.test(navigator.userAgent || "");
     bubble.classList.add("open");
     stopVoiceSpeak();
     clearVoiceTimers();
     if (liveInput) liveInput.value = "";
     renderVoiceReadyButtons();
+
+    if (isWeChat) {
+      $("voice-status-text").textContent = "微信内请用手机键盘 🎤 语音听写";
+      $("voice-transcript").textContent = "微信内置浏览器限制网页直接调用语音接口。请点上方框用输入法自带 🎤 说话，再点「说完了，立刻帮我搜」；或点右上角 ⋯ 选择在系统浏览器打开。";
+      liveInput?.focus();
+      return;
+    }
 
     if (!SpeechRec) {
       $("voice-status-text").textContent = "当前浏览器暂不支持网页直录";
@@ -579,6 +587,7 @@ function startVoiceSessionSync(SpeechRec, sid) {
 
     rec.onerror = (ev) => {
       if (sid !== voiceSessionSeq) return;
+      const failedBeforeStart = !started;
       started = true;
       clearTimeout(startWatchdog);
       clearVoiceTimers();
@@ -591,6 +600,13 @@ function startVoiceSessionSync(SpeechRec, sid) {
       }
       // 出现底层引擎异常时清空旧实例，确保下一次点击全新创建
       sharedSpeechRec = null;
+      if (failedBeforeStart && (ev.error === "aborted" || ev.error === "service-not-allowed")) {
+        $("voice-status-text").textContent = "当前浏览器未开启网页直录";
+        $("voice-transcript").textContent = "安卓 Chrome 网页直录需依赖 Google 语音服务。请直接点上方输入框，按手机键盘自带的 🎤 麦克风键说话，再点「说完了，立刻帮我搜」！";
+        renderVoiceReadyButtons();
+        liveInput?.focus();
+        return;
+      }
       const msgMap = {
         "not-allowed": "未获得麦克风权限，请在浏览器地址栏允许麦克风，或直接点上方框用键盘 🎤 语音听写。",
         "no-speech": "刚才没有收到声音，可再点按钮重说，或点上方框用手机键盘 🎤 听写。",
