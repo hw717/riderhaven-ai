@@ -1,8 +1,8 @@
 {
   "generated_at": "2026-12-14T10:26:14.700598+00:00",
   "masked_key": "a150****a0fe",
-  "total_calls": 81,
-  "success_calls": 81,
+  "total_calls": 82,
+  "success_calls": 82,
   "logs": [
     {
       "timestamp": "2026-12-14T10:23:48.206924+00:00",
@@ -1357,6 +1357,21 @@
       "ok": true,
       "returned_items": 1,
       "latency_ms": 1087.1,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T20:41:17.337841+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-微聚落一站式骑行路径实测",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.324325,39.971075",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1523.5,
       "error": ""
     }
   ]

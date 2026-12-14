@@ -2,7 +2,7 @@
   "generated_at": "2026-12-14T10:26:14.700598+00:00",
   "data_source": "高德开放平台 Web 服务 API（实时采集） + V1 高德千舆 20 街道业务分析实证底盘",
   "city": "北京市",
-  "total_api_calls": 81,
+  "total_api_calls": 82,
   "districts": [
     {
       "id": "jianwai",
@@ -319,23 +319,6 @@
             "avg_cost": null
           },
           {
-            "id": "B0FFFDFLA3",
-            "name": "北京华彬费尔蒙酒店-洗手间(内部专用)",
-            "category": "toilet",
-            "type": "公共设施;公共厕所;公共厕所",
-            "address": "建国门外大街永安东里8号华彬费尔蒙酒店20楼",
-            "lng": 116.451862,
-            "lat": 39.905339,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.75,
-            "hours": "06:00-23:00 (部分24h)",
-            "open_24h": false,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
             "id": "B0K32C6J29",
             "name": "洗手间",
             "category": "toilet",
@@ -525,27 +508,6 @@
         ],
         "station": [
           {
-            "id": "B000AA0H0D",
-            "name": "双井社区卫生服务中心",
-            "category": "station",
-            "type": "医疗保健服务;综合医院;卫生院",
-            "address": "广渠门外大街31号(双花园西里4号楼南侧)",
-            "lng": 116.447275,
-            "lat": 39.89934,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.75,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 1119,
-            "center_ride_m": 2934,
-            "center_ride_min": 11.7,
-            "detour_ratio": 2.62
-          },
-          {
             "id": "B0FFLH1K3P",
             "name": "建外街道党群服务中心(中站)",
             "category": "station",
@@ -586,27 +548,6 @@
             "center_ride_m": 1361,
             "center_ride_min": 5.5,
             "detour_ratio": 2.84
-          },
-          {
-            "id": "B0G0CPRZLH",
-            "name": "北京市朝阳区双井社区卫生服务中心-预防接种门诊",
-            "category": "station",
-            "type": "医疗保健服务;诊所;诊所",
-            "address": "忠实里南街与光华北二街交叉口南200米",
-            "lng": 116.447163,
-            "lat": 39.899423,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.75,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 1116,
-            "center_ride_m": 2938,
-            "center_ride_min": 11.8,
-            "detour_ratio": 2.63
           },
           {
             "id": "B0L0RO7EII",
@@ -735,27 +676,6 @@
             "detour_ratio": 1.32
           },
           {
-            "id": "B0FFGFHJGA",
-            "name": "永安里砖厂",
-            "category": "station",
-            "type": "公司企业;公司;冶金化工|商务住宅;住宅区;住宅小区",
-            "address": "砖厂1号楼",
-            "lng": 116.444771,
-            "lat": 39.904048,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.75,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 876,
-            "center_ride_m": 1156,
-            "center_ride_min": 4.3,
-            "detour_ratio": 1.32
-          },
-          {
             "id": "B0ID7RP2M5",
             "name": "北京市社区服务站光环社区服务站",
             "category": "station",
@@ -816,27 +736,6 @@
             "center_straight_m": 1018,
             "center_ride_m": 1344,
             "center_ride_min": 5.0,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B0FFI8EQG8",
-            "name": "建外第二社区卫生服务中心",
-            "category": "station",
-            "type": "医疗保健服务;综合医院;卫生院",
-            "address": "北京市朝阳区远洋光华国际C座",
-            "lng": 116.455275,
-            "lat": 39.915369,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.75,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 811,
-            "center_ride_m": 1071,
-            "center_ride_min": 4.0,
             "detour_ratio": 1.32
           }
         ],
@@ -1911,57 +1810,6 @@
             "open_night": true,
             "open_offpeak": true,
             "avg_cost": null
-          },
-          {
-            "id": "B000A0CB15",
-            "name": "盈智大厦",
-            "category": "swap",
-            "type": "商务住宅;楼宇;商务写字楼",
-            "address": "苏州街49号院3号(苏州街地铁站D西南口步行290米)",
-            "lng": 116.30541,
-            "lat": 39.973047,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.76,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B000A4D30B",
-            "name": "银丰大厦",
-            "category": "swap",
-            "type": "商务住宅;楼宇;商务写字楼|商务住宅;楼宇;商住两用楼宇",
-            "address": "苏州街20号(苏州街地铁站E口步行210米)",
-            "lng": 116.306697,
-            "lat": 39.976686,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.76,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": 88550.0
-          },
-          {
-            "id": "B000A1DC62",
-            "name": "理想大厦",
-            "category": "swap",
-            "type": "商务住宅;楼宇;商务写字楼",
-            "address": "知春路111号(海淀黄庄地铁站C1东南口步行370米)",
-            "lng": 116.321846,
-            "lat": 39.976651,
-            "road_tier": "主干道严管段",
-            "ebike_parking_score": 0.35,
-            "tricycle_parking_score": 0.19,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
           }
         ],
         "toilet": [
@@ -2044,23 +1892,6 @@
             "road_tier": "主干道严管段",
             "ebike_parking_score": 0.35,
             "tricycle_parking_score": 0.19,
-            "hours": "06:00-23:00 (部分24h)",
-            "open_24h": false,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0H6BUFD27",
-            "name": "母婴室",
-            "category": "toilet",
-            "type": "公共设施;公共厕所;婴儿换洗间/哺乳室/母婴室",
-            "address": "中关村南路2号海中市场2、4层中关村街道政务大厅",
-            "lng": 116.324007,
-            "lat": 39.980767,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.76,
             "hours": "06:00-23:00 (部分24h)",
             "open_24h": false,
             "open_night": true,
@@ -2329,27 +2160,6 @@
             "detour_ratio": 1.12
           },
           {
-            "id": "B0JDSCP9J5",
-            "name": "中关村社区卫生服务中心",
-            "category": "station",
-            "type": "医疗保健服务;综合医院;卫生院",
-            "address": "双榆树西里12号(人民大学地铁站A2西北口步行480米)",
-            "lng": 116.324618,
-            "lat": 39.969915,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.76,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 739,
-            "center_ride_m": 857,
-            "center_ride_min": 3.4,
-            "detour_ratio": 1.16
-          },
-          {
             "id": "B0J119XMY2",
             "name": "中关村街道科育社区党群服务中心",
             "category": "station",
@@ -2452,27 +2262,6 @@
             "center_straight_m": 578,
             "center_ride_m": 763,
             "center_ride_min": 2.8,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B0IADSWUPL",
-            "name": "海淀区社区服务中心地面停车场",
-            "category": "station",
-            "type": "交通设施服务;停车场;公共停车场",
-            "address": "科学院南路31号海淀区社区服务中心",
-            "lng": 116.324191,
-            "lat": 39.971297,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.76,
-            "hours": "09:00-17:30 (工作日为主)",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 595,
-            "center_ride_m": 785,
-            "center_ride_min": 2.9,
             "detour_ratio": 1.32
           },
           {
@@ -3309,19 +3098,15 @@
         ]
       },
       "baseline_comparison": {
-        "cluster_anchor": "理想大厦",
-        "cluster_toilet": "公共厕所",
-        "cluster_food": "巴蜀王婆大虾(知春路店)",
-        "cluster_total_m": 712,
-        "cluster_total_min": 5.8,
+        "cluster_anchor": "小哈换电柜(西格玛公寓店)",
+        "cluster_toilet": "无障碍公共厕所",
+        "cluster_food": "杭州小笼包",
+        "cluster_total_m": 1158,
+        "cluster_total_min": 8.4,
         "cluster_polyline": [
           [
             116.32579,
             39.976606
-          ],
-          [
-            116.325135,
-            39.976589
           ],
           [
             116.32513,
@@ -3332,112 +3117,128 @@
             39.976532
           ],
           [
-            116.325135,
-            39.976532
-          ],
-          [
             116.325148,
             39.976354
           ],
           [
-            116.325148,
-            39.97635
+            116.325156,
+            39.97628
           ],
           [
-            116.3248,
-            39.976328
+            116.325161,
+            39.976198
           ],
           [
-            116.3248,
-            39.976328
+            116.325165,
+            39.976111
           ],
           [
-            116.324379,
-            39.976315
+            116.325056,
+            39.97592
           ],
           [
-            116.324379,
-            39.976315
+            116.325065,
+            39.97572
           ],
           [
-            116.324123,
-            39.976315
+            116.325165,
+            39.975569
           ],
           [
-            116.324123,
-            39.976315
+            116.325165,
+            39.975473
           ],
           [
-            116.323845,
-            39.976324
+            116.325178,
+            39.975178
           ],
           [
-            116.323845,
-            39.976324
+            116.325191,
+            39.974922
           ],
           [
-            116.323785,
-            39.976324
+            116.325213,
+            39.974657
           ],
           [
-            116.323785,
-            39.976324
+            116.325221,
+            39.974544
           ],
           [
-            116.323242,
-            39.976306
+            116.325247,
+            39.974054
           ],
           [
-            116.323008,
-            39.976293
+            116.325256,
+            39.973889
           ],
           [
-            116.323008,
-            39.976293
+            116.325269,
+            39.973802
           ],
           [
-            116.322309,
-            39.97625
+            116.325273,
+            39.973676
           ],
           [
-            116.322305,
-            39.976246
+            116.325295,
+            39.973199
           ],
           [
-            116.322253,
-            39.97638
+            116.325299,
+            39.973086
           ],
           [
-            116.322253,
-            39.97638
+            116.325312,
+            39.972817
           ],
           [
-            116.322227,
-            39.976484
+            116.325326,
+            39.972582
           ],
           [
-            116.322222,
-            39.976484
+            116.32533,
+            39.9724
           ],
           [
-            116.321966,
-            39.976458
+            116.325339,
+            39.972274
           ],
           [
-            116.321962,
-            39.976458
+            116.325352,
+            39.971975
           ],
           [
-            116.321957,
-            39.976567
+            116.32536,
+            39.971918
           ],
           [
-            116.321957,
-            39.976567
+            116.325369,
+            39.971632
           ],
           [
-            116.321953,
-            39.976654
+            116.325373,
+            39.971385
+          ],
+          [
+            116.325386,
+            39.971241
+          ],
+          [
+            116.324878,
+            39.971237
+          ],
+          [
+            116.324206,
+            39.971215
+          ],
+          [
+            116.324206,
+            39.971137
+          ],
+          [
+            116.32421,
+            39.971072
           ]
         ],
         "baseline_stops": [
@@ -3447,9 +3248,9 @@
         ],
         "baseline_total_m": 4432,
         "baseline_total_min": 21.2,
-        "saved_distance_m": 3720,
-        "saved_distance_pct": 83.9,
-        "saved_time_min": 15.4
+        "saved_distance_m": 3274,
+        "saved_distance_pct": 73.9,
+        "saved_time_min": 12.8
       }
     },
     {
@@ -3588,74 +3389,6 @@
             "road_tier": "老城胡同微巷",
             "ebike_parking_score": 0.78,
             "tricycle_parking_score": 0.42,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0FFJJ43A7",
-            "name": "怪兽充电(胡大饭馆第三分店)",
-            "category": "swap",
-            "type": "生活服务;共享设备;充电宝",
-            "address": "东直门内大街284号(北新桥路口东南角地铁北新桥站)",
-            "lng": 116.417724,
-            "lat": 39.940782,
-            "road_tier": "主干道严管段",
-            "ebike_parking_score": 0.34,
-            "tricycle_parking_score": 0.19,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0MATLXH92",
-            "name": "中国化学大厦充电站(东直门内大街)",
-            "category": "swap",
-            "type": "汽车服务;充电站;充电站",
-            "address": "仓夹道与北新仓胡同交叉口北40米",
-            "lng": 116.431825,
-            "lat": 39.940375,
-            "road_tier": "主干道严管段",
-            "ebike_parking_score": 0.34,
-            "tricycle_parking_score": 0.19,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0FFJXD59Y",
-            "name": "恒威缘电脑维修(东四十条店)",
-            "category": "swap",
-            "type": "生活服务;维修站点;维修站点",
-            "address": "东四十条49-1号",
-            "lng": 116.424892,
-            "lat": 39.93394,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.76,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0L1HCXEQW",
-            "name": "滴滴充电充电站(东城区东四十条10116充电扬招站)",
-            "category": "swap",
-            "type": "汽车服务;充电站;充电站",
-            "address": "东四十条与朝阳门北小街交叉口东60米",
-            "lng": 116.426535,
-            "lat": 39.933391,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.81,
-            "tricycle_parking_score": 0.76,
             "hours": "00:00-24:00",
             "open_24h": true,
             "open_night": true,
@@ -4175,27 +3908,6 @@
             "detour_ratio": 1.32
           },
           {
-            "id": "B0FFH13EES",
-            "name": "银杏舍长者公寓B座",
-            "category": "station",
-            "type": "政府机构及社会团体;政府机关;政府机关相关",
-            "address": "东四十三条与小菊胡同交叉口西120米",
-            "lng": 116.423507,
-            "lat": 39.936528,
-            "road_tier": "老城胡同微巷",
-            "ebike_parking_score": 0.78,
-            "tricycle_parking_score": 0.42,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 531,
-            "center_ride_m": 701,
-            "center_ride_min": 2.6,
-            "detour_ratio": 1.32
-          },
-          {
             "id": "B0JKDH2FKB",
             "name": "农情暖域工会驿站(中国农业银行雍和支行)",
             "category": "station",
@@ -4256,27 +3968,6 @@
             "center_straight_m": 532,
             "center_ride_m": 702,
             "center_ride_min": 2.6,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B0MU31PV8U",
-            "name": "社区商务中心",
-            "category": "station",
-            "type": "商务住宅;楼宇;商务写字楼",
-            "address": "扁旦胡同与东颂年胡同交叉口西南40米",
-            "lng": 116.428925,
-            "lat": 39.935525,
-            "road_tier": "老城胡同微巷",
-            "ebike_parking_score": 0.78,
-            "tricycle_parking_score": 0.42,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 853,
-            "center_ride_m": 1126,
-            "center_ride_min": 4.2,
             "detour_ratio": 1.32
           },
           {
@@ -4834,23 +4525,6 @@
             "open_night": false,
             "open_offpeak": true,
             "avg_cost": null
-          },
-          {
-            "id": "B0IAYST2G1",
-            "name": "布瑞琳洗衣(来福士店)",
-            "category": "courier",
-            "type": "生活服务;洗衣店;洗衣店",
-            "address": "东直门南大街1号来福士购物中心B2层03号",
-            "lng": 116.432674,
-            "lat": 39.940208,
-            "road_tier": "主干道严管段",
-            "ebike_parking_score": 0.34,
-            "tricycle_parking_score": 0.19,
-            "hours": "08:00-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": 78.0
           }
         ]
       },
@@ -5074,23 +4748,6 @@
             "avg_cost": null
           },
           {
-            "id": "B0MDT7DRFX",
-            "name": "巧克力换电站(西城红莲南路站)",
-            "category": "swap",
-            "type": "汽车服务;充电站;充电站",
-            "address": "红莲大厦(红莲南路地铁站D西南口步行470米)",
-            "lng": 116.333604,
-            "lat": 39.87631,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.77,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
             "id": "B0MRK61XEP",
             "name": "i换电西城区越都荟换电站",
             "category": "swap",
@@ -5106,23 +4763,6 @@
             "open_night": true,
             "open_offpeak": true,
             "avg_cost": null
-          },
-          {
-            "id": "B000A843WE",
-            "name": "广安门车站西街1号院",
-            "category": "swap",
-            "type": "商务住宅;住宅区;住宅小区",
-            "address": "广安门车站西街1号",
-            "lng": 116.341222,
-            "lat": 39.883223,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.77,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": 68683.0
           }
         ],
         "toilet": [
@@ -5469,27 +5109,6 @@
         ],
         "station": [
           {
-            "id": "B0K1KHB7CS",
-            "name": "北京市西城区广外社区卫生服务中心",
-            "category": "station",
-            "type": "医疗保健服务;医疗保健服务场所;医疗保健服务场所",
-            "address": "广安门车站西街2号院13号楼",
-            "lng": 116.342497,
-            "lat": 39.880738,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.77,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 938,
-            "center_ride_m": 1259,
-            "center_ride_min": 5.0,
-            "detour_ratio": 1.34
-          },
-          {
             "id": "B0M1GO9PVJ",
             "name": "红星社区党群服务中心",
             "category": "station",
@@ -5739,27 +5358,6 @@
             "center_straight_m": 983,
             "center_ride_m": 1298,
             "center_ride_min": 4.8,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B0JK9XD2MH",
-            "name": "社区果蔬生鲜服务中心(依莲轩店)",
-            "category": "station",
-            "type": "购物服务;综合市场;农副产品市场",
-            "address": "马连道南街1号院依莲轩",
-            "lng": 116.328526,
-            "lat": 39.8847,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.82,
-            "tricycle_parking_score": 0.77,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 955,
-            "center_ride_m": 1261,
-            "center_ride_min": 4.7,
             "detour_ratio": 1.32
           },
           {
@@ -6808,23 +6406,6 @@
             "avg_cost": null
           },
           {
-            "id": "B0LASC4M6B",
-            "name": "汽车换电站(北汽动力昌平太平庄站)",
-            "category": "swap",
-            "type": "汽车服务;换电站;换电站",
-            "address": "太平庄北街3号",
-            "lng": 116.406783,
-            "lat": 40.080387,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
             "id": "B0MRGLMPRJ",
             "name": "小哈服务站·换电(文军公寓店)",
             "category": "swap",
@@ -6859,40 +6440,6 @@
             "avg_cost": null
           },
           {
-            "id": "B0MROCIIJ5",
-            "name": "巧克力换电站(昌平天通苑交通枢纽站)(建设中)",
-            "category": "swap",
-            "type": "汽车服务;充电站;充电站",
-            "address": "天通苑北交通枢纽(天通苑北地铁站北入口步行120米)",
-            "lng": 116.411519,
-            "lat": 40.083883,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0LKV74V47",
-            "name": "巧克力换电站(昌平天通苑站)",
-            "category": "swap",
-            "type": "汽车服务;换电站;换电站",
-            "address": "天通苑北街道太平庄北街5号",
-            "lng": 116.406617,
-            "lat": 40.07989,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
             "id": "B0L03RE6Z8",
             "name": "安心出行-小哈换电站租电动车(天通西苑三区店)",
             "category": "swap",
@@ -6900,23 +6447,6 @@
             "address": "绿保广场",
             "lng": 116.429425,
             "lat": 40.079175,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "00:00-24:00",
-            "open_24h": true,
-            "open_night": true,
-            "open_offpeak": true,
-            "avg_cost": null
-          },
-          {
-            "id": "B0L07S1FA6",
-            "name": "巧克力换电站(昌平紫锦园站)",
-            "category": "swap",
-            "type": "汽车服务;充电站;充电站",
-            "address": "紫锦园停车场内",
-            "lng": 116.42057,
-            "lat": 40.11361,
             "road_tier": "小路/社区周边",
             "ebike_parking_score": 0.83,
             "tricycle_parking_score": 0.78,
@@ -7499,27 +7029,6 @@
             "detour_ratio": 1.53
           },
           {
-            "id": "B000A7OM3S",
-            "name": "燕丹社区卫生服务站",
-            "category": "station",
-            "type": "医疗保健服务;综合医院;卫生院",
-            "address": "北七家镇燕丹村256号",
-            "lng": 116.440259,
-            "lat": 40.087936,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 1702,
-            "center_ride_m": 2247,
-            "center_ride_min": 8.3,
-            "detour_ratio": 1.32
-          },
-          {
             "id": "B0K6L7IJOA",
             "name": "小叮当便利店工会暖心驿站",
             "category": "station",
@@ -7538,27 +7047,6 @@
             "center_straight_m": 3065,
             "center_ride_m": 4046,
             "center_ride_min": 15.0,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B0K0BSH7TT",
-            "name": "吕济华宣社区康养服务中心(名佳花园店)",
-            "category": "station",
-            "type": "医疗保健服务;医疗保健服务场所;医疗保健服务场所",
-            "address": "北七家镇名佳花园三区2号楼2单元旁",
-            "lng": 116.418041,
-            "lat": 40.104569,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 1154,
-            "center_ride_m": 1523,
-            "center_ride_min": 5.6,
             "detour_ratio": 1.32
           },
           {
@@ -7601,48 +7089,6 @@
             "center_straight_m": 2438,
             "center_ride_m": 3218,
             "center_ride_min": 11.9,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B0H2K56F0J",
-            "name": "北七家社区卫生服务中心停车场",
-            "category": "station",
-            "type": "交通设施服务;停车场;公共停车场",
-            "address": "定泗路北七家社区卫生服务中心",
-            "lng": 116.430875,
-            "lat": 40.118734,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 1916,
-            "center_ride_m": 2529,
-            "center_ride_min": 9.4,
-            "detour_ratio": 1.32
-          },
-          {
-            "id": "B000A8882H",
-            "name": "北七家社区卫生服务中心",
-            "category": "station",
-            "type": "医疗保健服务;综合医院;卫生院",
-            "address": "定泗路",
-            "lng": 116.430832,
-            "lat": 40.118944,
-            "road_tier": "小路/社区周边",
-            "ebike_parking_score": 0.83,
-            "tricycle_parking_score": 0.78,
-            "hours": "08:30-20:00",
-            "open_24h": false,
-            "open_night": false,
-            "open_offpeak": true,
-            "avg_cost": null,
-            "center_straight_m": 1940,
-            "center_ride_m": 2561,
-            "center_ride_min": 9.5,
             "detour_ratio": 1.32
           },
           {

@@ -175,6 +175,25 @@ def infer_open_hours(category, name, biz_ext):
     return {"hours": "08:00-20:00", "open_24h": False, "open_night": False, "open_offpeak": True}
 
 
+def is_wrong_category(category, name):
+    """剔除被关键词误带出来的点位（高德按关键词模糊匹配，会混入医院、停车场、写字楼等）。"""
+    if category == "station":
+        if "驿站" in name:  # 设在门诊、银行里的工会驿站是真驿站，保留
+            return False
+        return any(k in name for k in ["卫生", "门诊", "康养", "停车场", "生鲜"]) or not any(
+            k in name for k in ["党群", "社区服务", "居民服务"]
+        )
+    if category == "swap":
+        if any(k in name for k in ["汽车换电", "巧克力换电", "北汽", "蓝谷", "奥动", "易易换电"]):  # 四轮汽车换电站
+            return True
+        return not any(k in name for k in ["换电", "电动车", "电动自行车", "充电棚"])
+    if category == "toilet":
+        return any(k in name for k in ["内部专用", "母婴室"])
+    if category == "courier":
+        return not any(k in name for k in ["顺丰", "菜鸟", "京东", "中通", "圆通", "快递"])
+    return False
+
+
 def parse_poi(raw, category, strictness):
     loc = raw.get("location", "")
     if not loc or "," not in loc:
@@ -187,6 +206,8 @@ def parse_poi(raw, category, strictness):
 
     name = str(raw.get("name") or "").strip()
     if category == "swap" and any(bad in name for bad in ["汽车充电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "特来电", "星星充电", "国家电网充电", "中国石化"]):
+        return None
+    if is_wrong_category(category, name):
         return None
     address = raw.get("address")
     if isinstance(address, list):

@@ -282,8 +282,9 @@ export default async function handler(req, res) {
     ["station", ["night", "evening_rush"].includes(timeSlot) ? "24小时便利店|便利蜂|罗森|7-ELEVEn|全家|暖新驿站|工会驿站|劳动者港湾|链家" : "工会驿站|暖新驿站|劳动者港湾|工行驿站|党群服务中心|社区服务站|市民服务中心|便利蜂|罗森|7-ELEVEn|链家|建设银行|工商银行", null, 18],
   ];
 
-  const badEv = ["汽车充电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "特来电", "星星充电", "中国石化"];
-  const badSt = ["卫生服务中心", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"];
+  const swapKeep = ["换电", "电动车", "电动自行车", "充电棚", "爱玛", "雅迪", "小牛", "九号"]; // 高德按关键词模糊匹配，搜“换电柜”会带出写字楼和充电宝，只留名称对得上的
+  const badEv = ["汽车充电", "汽车换电", "巧克力换电", "北汽", "蓝谷", "奥动", "易易换电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "开迈斯", "特来电", "星星充电", "国家电网充电", "中石化", "中国石化"];
+  const badSt = ["卫生服务", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "康养", "停车场", "生鲜", "物业公司", "菜鸟", "快鸟", "快递", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"];
 
   const [wResp, ...catResults] = await Promise.all([
     amapGet("/v3/weather/weatherInfo", { city: adcode || "110000", extensions: "base" }, apiKey, traces, `高德实时天气:${adcode || "110000"}`),
@@ -298,7 +299,7 @@ export default async function handler(req, res) {
           if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
           const addr = Array.isArray(p.address) ? "" : String(p.address || "");
           let nm = String(p.name || "");
-          if (cat === "swap" && badEv.some((b) => nm.includes(b))) continue;
+          if (cat === "swap" && (!swapKeep.some((k) => nm.includes(k)) || badEv.some((b) => nm.includes(b)))) continue;
           if (cat === "station") {
             if (badSt.some((b) => nm.includes(b))) continue;
             if ((nm.includes("中介") || nm.includes("房产")) && !nm.includes("链家")) continue;

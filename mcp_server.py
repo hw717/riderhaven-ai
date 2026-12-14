@@ -223,6 +223,20 @@ def classify_road_parking(address, name):
     return "小路/社区周边", 0.86, 0.80
 
 
+# 高德按关键词模糊匹配，搜“换电柜”会带出写字楼、充电宝和汽车换电站，搜“驿站”会带出卫生院和停车场，需按名称再筛一遍
+SWAP_KEEP_KW = ["换电", "电动车", "电动自行车", "充电棚", "爱玛", "雅迪", "小牛", "九号"]
+SWAP_BAD_KW = ["汽车充电", "汽车换电", "巧克力换电", "北汽", "蓝谷", "奥动", "易易换电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "开迈斯", "特来电", "星星充电", "国家电网充电", "中石化", "中国石化"]
+STATION_BAD_KW = ["卫生服务", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "康养", "停车场", "生鲜", "物业公司", "菜鸟", "快鸟", "快递", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"]
+
+
+def is_two_wheel_swap(name):
+    return any(k in name for k in SWAP_KEEP_KW) and not any(k in name for k in SWAP_BAD_KW)
+
+
+def is_rest_stop(name):
+    return not any(k in name for k in STATION_BAD_KW)
+
+
 def normalize_spoken_query(query):
     """纠正中文语音识别在骑手高频词上的常见同音误识别。"""
     q = (query or "").strip()
@@ -702,11 +716,10 @@ def tool_find_supply_clusters(args, api_key):
                 addr = p.get("address")
                 addr = "" if isinstance(addr, list) else str(addr or "")
                 nm = str(p.get("name") or "")
-                if cat == "swap" and any(bad in nm for bad in ["汽车充电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "开迈斯", "特来电", "星星充电", "国家电网充电", "中石化", "中国石化"]):
+                if cat == "swap" and not is_two_wheel_swap(nm):
                     continue
                 if cat == "station":
-                    bad_st = ["卫生服务中心", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"]
-                    if any(bad in nm for bad in bad_st):
+                    if not is_rest_stop(nm):
                         continue
                     if ("中介" in nm or "房产" in nm) and "链家" not in nm:
                         continue
@@ -757,7 +770,7 @@ def tool_find_supply_clusters(args, api_key):
                     addr = p.get("address")
                     addr = "" if isinstance(addr, list) else str(addr or "")
                     nm = str(p.get("name") or "")
-                    if any(bad in nm for bad in ["汽车充电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "特来电", "星星充电", "中国石化"]):
+                    if not is_two_wheel_swap(nm):
                         continue
                     road_tier, eb_p, tri_p = classify_road_parking(addr, nm)
                     arr.append(
@@ -794,7 +807,7 @@ def tool_find_supply_clusters(args, api_key):
                     addr = p.get("address")
                     addr = "" if isinstance(addr, list) else str(addr or "")
                     nm = str(p.get("name") or "")
-                    if any(bad in nm for bad in ["ATM", "自助银行", "卫生服务中心", "医院", "派出所", "家政", "中介", "房产", "维修", "洗车"]):
+                    if not is_rest_stop(nm) or any(bad in nm for bad in ["中介", "房产"]):
                         continue
                     road_tier, eb_p, tri_p = classify_road_parking(addr, nm)
                     is_24h = any(k in nm for k in ["24小时", "便利蜂", "罗森", "7-ELEVEn", "711", "全家", "麦当劳", "肯德基", "永和大王"])
@@ -1216,8 +1229,6 @@ def tool_analyze_custom_area(args, api_key):
         ("food", "快餐|面馆|拉面|包子|沙县|永和大王|老乡鸡|南城香|和合谷|便利蜂|罗森|饺子", "050300|050100|060200", 25),
         ("courier", "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递", None, 15),
     ]
-    bad_ev = ["汽车充电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "开迈斯", "特来电", "星星充电", "国家电网充电", "中石化", "中国石化"]
-    bad_st = ["卫生服务中心", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"]
 
     def _fetch_area_cat(q_def):
         cat, kw, types, limit = q_def
@@ -1246,9 +1257,9 @@ def tool_analyze_custom_area(args, api_key):
                 if pid in local_seen:
                     continue
                 nm = str(raw.get("name") or "").strip()
-                if cat == "swap" and any(b in nm for b in bad_ev):
+                if cat == "swap" and not is_two_wheel_swap(nm):
                     continue
-                if cat == "station" and any(b in nm for b in bad_st):
+                if cat == "station" and not is_rest_stop(nm):
                     continue
                 addr = raw.get("address")
                 addr = "" if isinstance(addr, list) else str(addr or "").strip()

@@ -106,8 +106,9 @@ export default async function handler(req, res) {
     ["food", "快餐|面馆|拉面|包子|沙县|永和大王|老乡鸡|南城香|和合谷|便利蜂|罗森|饺子", "050300|050100|060200", 25],
     ["courier", "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递", null, 15],
   ];
-  const badEv = ["汽车充电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "开迈斯", "特来电", "星星充电", "国家电网充电", "中石化", "中国石化"];
-  const badSt = ["卫生服务中心", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"];
+  const swapKeep = ["换电", "电动车", "电动自行车", "充电棚", "爱玛", "雅迪", "小牛", "九号"]; // 高德按关键词模糊匹配，搜“换电柜”会带出写字楼和充电宝，只留名称对得上的
+  const badEv = ["汽车充电", "汽车换电", "巧克力换电", "北汽", "蓝谷", "奥动", "易易换电", "特斯拉", "蔚来", "小鹏", "理想超充", "极氪", "超级充电", "开迈斯", "特来电", "星星充电", "国家电网充电", "中石化", "中国石化"];
+  const badSt = ["卫生服务", "卫生院", "卫生站", "医院", "诊所", "门诊", "药房", "康养", "停车场", "生鲜", "物业公司", "菜鸟", "快鸟", "快递", "派出所", "司法所", "警务站", "消防", "计生", "家政", "维修", "洗车", "ATM", "自助银行"];
   const poisByCat = {};
 
   // 并发执行 5 类 POI 采集与实时天气请求（大幅缩短云端函数响应时间）
@@ -126,7 +127,7 @@ export default async function handler(req, res) {
             const pid = String(raw.id || `${cat}_${px}_${py}`);
             if (localSeen.has(pid)) continue;
             const nm = String(raw.name || "").trim();
-            if (cat === "swap" && badEv.some((b) => nm.includes(b))) continue;
+            if (cat === "swap" && (!swapKeep.some((k) => nm.includes(k)) || badEv.some((b) => nm.includes(b)))) continue;
             if (cat === "station" && badSt.some((b) => nm.includes(b))) continue;
             const addr = Array.isArray(raw.address) ? "" : String(raw.address || "");
             const costRaw = raw.biz_ext && !Array.isArray(raw.biz_ext.cost) ? Number(raw.biz_ext.cost) : NaN;

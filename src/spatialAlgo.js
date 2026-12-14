@@ -340,6 +340,7 @@ export function matchFriendlyCanteens(district) {
   const grid = buildDemandGrid(district, "offpeak", "ebike");
 
   return foods
+    .filter((f) => f.avg_cost == null || f.avg_cost <= 40) // 只推荐平价店，与顺路补给页的 40 元上限一致
     .map((f) => {
       let minStationDist = 9999;
       for (const s of stations) {
