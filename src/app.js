@@ -377,6 +377,38 @@ function bindGlobalEvents() {
 let activeSpeechRec = null;
 let voiceListening = false;
 let voiceSessionSeq = 0; // 会话序号守卫：彻底屏蔽上一次录音残留的异步 onerror/onend 回调
+let voiceSilenceTimer = null;
+let voiceAutoNavTimer = null;
+
+function clearVoiceTimers() {
+  if (voiceSilenceTimer) {
+    clearTimeout(voiceSilenceTimer);
+    voiceSilenceTimer = null;
+  }
+  if (voiceAutoNavTimer) {
+    clearInterval(voiceAutoNavTimer);
+    voiceAutoNavTimer = null;
+  }
+}
+
+function stopVoiceSpeak() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+}
+
+function speakChinese(text) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "zh-CN";
+    utter.rate = 1.06;
+    window.speechSynthesis.speak(utter);
+  } catch (_) {}
+}
 
 function initVoicePlugin() {
   const fab = $("btn-voice-fab");
@@ -386,12 +418,20 @@ function initVoicePlugin() {
 
   closeBtn?.addEventListener("click", () => {
     cancelVoiceRecognition();
+    stopVoiceSpeak();
+    clearVoiceTimers();
+    const bar = $("voice-action-bar");
+    if (bar) {
+      bar.innerHTML = "";
+      bar.classList.remove("open");
+    }
     bubble.classList.remove("open");
   });
 
   fab.addEventListener("click", () => {
     if (voiceListening && activeSpeechRec) {
-      // 用户主动点击“点此结束”：优雅收尾并提交已说内容，不丢弃识别结果
+      // 用户主动点击“点此结束”：优雅收尾并立刻提交已说内容
+      clearVoiceTimers();
       try {
         activeSpeechRec.stop();
       } catch (_) {
@@ -401,6 +441,13 @@ function initVoicePlugin() {
     }
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     bubble.classList.add("open");
+    stopVoiceSpeak();
+    clearVoiceTimers();
+    const bar = $("voice-action-bar");
+    if (bar) {
+      bar.innerHTML = "";
+      bar.classList.remove("open");
+    }
 
     if (!SpeechRec) {
       $("voice-status-text").textContent = "当前浏览器暂不支持网页直录";
@@ -434,31 +481,47 @@ function startVoiceSession(SpeechRec, sid, retryCount) {
 
     let latestText = "";
     let autoRetrying = false;
+    let submitted = false;
+
+    const triggerSubmitOnce = () => {
+      if (submitted || !latestText || sid !== voiceSessionSeq) return;
+      submitted = true;
+      clearVoiceTimers();
+      applyVoiceCommandAndPlan(latestText);
+    };
 
     rec.onstart = () => {
       if (sid !== voiceSessionSeq) return;
       voiceListening = true;
       fab.classList.add("listening");
-      $("voice-fab-label").textContent = "正在听...点此结束";
-      $("voice-status-text").textContent = "🎤 正在听您说（说完自动规划）";
-      $("voice-transcript").textContent = "比如：“我在北大西门，天冷想找地方歇脚喝热水”";
+      $("voice-fab-label").textContent = "正在听...说完自动搜";
+      $("voice-status-text").textContent = "🎤 请直接说（停顿 1 秒自动帮您搜）";
+      $("voice-transcript").textContent = "比如：“我在北大南门，之后要去北大附中，顺路换电吃饭”";
     };
 
     rec.onresult = (ev) => {
       if (sid !== voiceSessionSeq) return;
       let txt = "";
+      let isFinal = false;
       for (let i = 0; i < ev.results.length; i++) {
         txt += ev.results[i][0]?.transcript || "";
+        if (ev.results[i].isFinal) isFinal = true;
       }
       latestText = txt.trim();
       if (latestText) {
         $("voice-transcript").textContent = `“${latestText}”`;
+        // 静音自动触发：说完停顿 1.35 秒自动结束录音并立即搜索，无需手动点按钮
+        if (voiceSilenceTimer) clearTimeout(voiceSilenceTimer);
+        voiceSilenceTimer = setTimeout(() => {
+          try { rec.stop(); } catch (_) {}
+          triggerSubmitOnce();
+        }, isFinal ? 420 : 1350);
       }
     };
 
     rec.onerror = (ev) => {
       if (sid !== voiceSessionSeq) return;
-      // iOS Safari 连续第二次点按时，麦克风尚未完全释放常瞬发 aborted / audio-capture：静默等 280ms 自动重试一次
+      clearVoiceTimers();
       if ((ev.error === "aborted" || ev.error === "audio-capture") && retryCount < 1 && !latestText) {
         autoRetrying = true;
         detachSpeechRec(rec);
@@ -466,6 +529,10 @@ function startVoiceSession(SpeechRec, sid, retryCount) {
         voiceListening = false;
         $("voice-status-text").textContent = "麦克风重连中，请稍候...";
         setTimeout(() => startVoiceSession(SpeechRec, sid, retryCount + 1), 280);
+        return;
+      }
+      if (latestText) {
+        triggerSubmitOnce();
         return;
       }
       const msgMap = {
@@ -485,9 +552,7 @@ function startVoiceSession(SpeechRec, sid, retryCount) {
       if (activeSpeechRec === rec) activeSpeechRec = null;
       fab.classList.remove("listening");
       $("voice-fab-label").textContent = "语音说需求";
-      if (latestText) {
-        applyVoiceCommandAndPlan(latestText);
-      }
+      triggerSubmitOnce();
     };
 
     rec.start();
@@ -516,6 +581,7 @@ function detachSpeechRec(rec) {
 
 function cancelVoiceRecognition() {
   voiceSessionSeq += 1;
+  clearVoiceTimers();
   if (activeSpeechRec) {
     const oldRec = activeSpeechRec;
     activeSpeechRec = null;
@@ -533,7 +599,7 @@ function cancelVoiceRecognition() {
 function applyVoiceCommandAndPlan(spokenText) {
   // 纠正语音识别高频同音误字（如“换个店”->“换个电”）
   const q = spokenText
-    .replace(/[。！？，,]+$/g, "")
+    .replace(/[。！？，,\s]+$/g, "")
     .replace(/换个店/g, "换个电")
     .replace(/充个店/g, "充个电")
     .replace(/换垫/g, "换电")
@@ -541,7 +607,6 @@ function applyVoiceCommandAndPlan(spokenText) {
     .trim();
   if (!q) return;
 
-  // 自动识别口述中的城市、身份、室内歇脚偏好、当前位置与下一站目的地
   const cities = ["北京", "上海", "杭州", "深圳", "广州", "成都", "南京", "武汉", "西安", "苏州", "天津", "重庆"];
   const hitCity = cities.find((c) => q.includes(c));
   if (hitCity) $("rider-city-input").value = hitCity;
@@ -557,32 +622,102 @@ function applyVoiceCommandAndPlan(spokenText) {
     $("rider-weather-check").checked = true;
   }
 
-  // 目的地必须含明确趋向词（去/到/前往/下一站），并过滤“地儿/地方/吃饭”等非地名口语
+  // 支持“我在A之后要去B / 从A到B / 下一站去B”，严格截断后续口语并兼容空格
   const stopDest = [
     "地方", "地儿", "哪儿", "哪里", "休整", "休息", "换电", "换个", "充电",
     "吃饭", "吃顿", "喝水", "热水", "歇脚", "厕所", "卫生间", "顺路",
     "附近", "周边", "现在", "天冷", "很冷", "有点", "想", "找", "买", "办",
   ];
-  const destMatch = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
+  const destMatch = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|那边|那里|想|顺路|还要|我要|帮我|然后|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
   let destFound = "";
   if (destMatch && destMatch[1] && !stopDest.some((w) => destMatch[1].includes(w))) {
     destFound = destMatch[1].trim();
     $("rider-dest-input").value = destFound;
   } else {
-    // 若本次语音未提及下一站，主动清空上次残留的目的地
     $("rider-dest-input").value = "";
   }
 
-  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|在)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
+  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|从|在)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|到|前往|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
   const stopOri = ["外卖", "快递", "附近", "周边", "这里", "北京", "上海", "杭州"];
   if (oriMatch && oriMatch[1] && !stopOri.includes(oriMatch[1]) && oriMatch[1] !== destFound) {
     $("rider-addr-input").value = oriMatch[1].trim();
+    // 语音明确说出新地点时，清空先前“使用当前位置”锁定的旧坐标
+    state.riderExactCoords = null;
   }
 
+  const wantExplicitNav = ["导航", "带我去", "直接去", "现在去", "出发"].some((k) => q.includes(k));
+  const autoNavEnabled = Boolean($("voice-auto-nav-check")?.checked) || wantExplicitNav;
+
   $("rider-query-input").value = q;
-  $("voice-status-text").textContent = "已识别，正在帮您顺路规划...";
-  setTimeout(() => $("voice-bubble")?.classList.remove("open"), 2400);
-  runLiveRiderPlan();
+  $("voice-bubble")?.classList.add("open");
+  $("voice-status-text").textContent = destFound
+    ? `已识别顺路：${$("rider-addr-input").value} → ${destFound}，正在规划...`
+    : "已识别，正在为您自动规划路线...";
+  executeLiveRiderPlan({ fromVoice: true, autoNav: autoNavEnabled });
+}
+
+function handleVoicePlanComplete(res, autoNav) {
+  const c0 = res?.clusters?.[0];
+  const bubble = $("voice-bubble");
+  const bar = $("voice-action-bar");
+  if (!c0 || !bubble || !bar) return;
+
+  const a = c0.anchor;
+  const distM = c0.route?.ride_distance_m ?? c0.straight_m ?? 500;
+  const durMin = c0.route?.ride_duration_min ?? 3;
+  const foodCnt = (c0.foods || []).length;
+  const dest = res.destination;
+  const enr = c0.enroute_summary;
+  const effSlot = getEffectiveTimeSlot(res.intent?.time_slot || state.riderTimeSlot);
+  const careText = res.intent?.safety_care || SLOT_HINTS[effSlot] || "";
+  const navUrl = `https://uri.amap.com/navigation?to=${a.lng},${a.lat},${encodeURIComponent(a.name)}&mode=ride&coordinate=gaode&callnative=1`;
+
+  const enrouteTalk = dest && enr ? `，休整后前往${dest.name}仅多绕${enr.added_detour_m}米` : "";
+  const speechText = `已为您找到最顺路补给点：${a.name}，骑行约${distM}米，大约${durMin}分钟${enrouteTalk}，附近有${foodCnt}家实惠快餐。${careText}${autoNav ? " 即将为您打开高德地图导航。" : ""}`;
+  speakChinese(speechText);
+
+  bubble.classList.add("open");
+  $("voice-transcript").textContent = dest && enr
+    ? `顺路推荐：${a.name}（去 ${dest.name} 仅多绕 +${enr.added_detour_m}m）`
+    : `主推：${a.name}（约 ${distM} 米 · ${durMin} 分钟）`;
+  bar.classList.add("open");
+
+  if (autoNav) {
+    let secLeft = 4;
+    $("voice-status-text").textContent = `🔊 播报中 · ${secLeft} 秒后自动跳转高德导航`;
+    bar.innerHTML = `
+      <a class="voice-act-btn primary" href="${navUrl}">立即打开高德导航 ↗</a>
+      <button id="btn-voice-cancel-nav" class="voice-act-btn" type="button">取消跳转</button>
+    `;
+    $("btn-voice-cancel-nav")?.addEventListener("click", () => {
+      clearVoiceTimers();
+      stopVoiceSpeak();
+      $("voice-status-text").textContent = "已取消自动跳转，您可继续查看下方推荐";
+      bar.innerHTML = `<a class="voice-act-btn primary" href="${navUrl}">高德导航去这里 ↗</a>`;
+    });
+
+    clearVoiceTimers();
+    voiceAutoNavTimer = setInterval(() => {
+      secLeft -= 1;
+      if (secLeft <= 0) {
+        clearVoiceTimers();
+        $("voice-status-text").textContent = "正在拉起高德地图骑行导航...";
+        window.location.href = navUrl;
+      } else {
+        $("voice-status-text").textContent = `🔊 播报中 · ${secLeft} 秒后自动跳转高德导航`;
+      }
+    }, 1000);
+  } else {
+    $("voice-status-text").textContent = "🔊 已为您语音播报推荐结果";
+    bar.innerHTML = `
+      <a class="voice-act-btn primary" href="${navUrl}">高德导航去这里 ↗</a>
+      <button id="btn-voice-stop-tts" class="voice-act-btn" type="button">停止播报</button>
+    `;
+    $("btn-voice-stop-tts")?.addEventListener("click", () => {
+      stopVoiceSpeak();
+      $("voice-status-text").textContent = "已停止播报";
+    });
+  }
 }
 
 function setMobileRiderStage(stage) {
@@ -732,7 +867,7 @@ async function locateCurrentPosition() {
   );
 }
 
-async function executeLiveRiderPlan() {
+async function executeLiveRiderPlan(voiceOpts = {}) {
   const btn = $("rider-plan-btn");
   btn.disabled = true;
   btn.textContent = "正在为你查找顺路补给点...";
@@ -805,6 +940,9 @@ async function executeLiveRiderPlan() {
   btn.disabled = false;
   btn.textContent = "帮我找顺路补给点";
   setMobileRiderStage("result");
+  if (voiceOpts?.fromVoice && state.riderPlanResult?.clusters?.length) {
+    handleVoicePlanComplete(state.riderPlanResult, Boolean(voiceOpts.autoNav));
+  }
 }
 
 function renderRiderPlanUI() {

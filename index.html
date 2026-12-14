@@ -123,7 +123,7 @@
         <div id="rider-map" class="map-container"></div>
       </div>
 
-      <!-- 独立悬浮语音交互插件（仅在“顺路补给”视图显示，按一下直接开口说位置与需求） -->
+      <!-- 独立悬浮语音交互插件（支持全语音免手点闭环：说需求 -> 自动检索 -> 语音播报 -> 倒计时自动跳转高德导航） -->
       <div id="voice-plugin-dock" class="voice-plugin-dock">
         <div id="voice-bubble" class="voice-bubble" aria-live="polite">
           <div class="voice-bubble-head">
@@ -131,6 +131,13 @@
             <button id="btn-voice-close" class="voice-close-btn" type="button" aria-label="关闭语音提示">×</button>
           </div>
           <div id="voice-transcript" class="voice-transcript">例如：“我现在在北大西门，天冷想找地方歇脚喝热水”</div>
+          <div class="voice-options-row">
+            <label class="voice-opt-label">
+              <input id="voice-auto-nav-check" type="checkbox" checked />
+              <span>全语音一条龙（自动搜索 · 语音播报 · 跳转高德导航）</span>
+            </label>
+          </div>
+          <div id="voice-action-bar" class="voice-action-bar"></div>
         </div>
         <button id="btn-voice-fab" class="voice-fab" type="button" aria-label="语音输入需求">
           <span class="voice-fab-icon" aria-hidden="true">🎤</span>
