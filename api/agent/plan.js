@@ -141,31 +141,36 @@ function parseQuery(query, defaultCity = "北京") {
     "附近", "周边", "现在", "天冷", "很冷", "有点", "想", "找", "买", "办",
   ];
   let destGuess = "";
-  const dm = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|那边|那里|想|顺路|还要|我要|帮我|然后|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
-  if (dm && dm[1] && !stopDest.some((s) => dm[1].includes(s))) destGuess = dm[1].trim();
+  const dm = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|送东西|送文件|快递|外卖|办事|跑单|接单|附近|周边|一带|那边|那里|想|顺路|还要|我要|帮我|然后|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
+  if (dm && dm[1]) {
+    const cleanDest = dm[1].trim().replace(/(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|快递|外卖|跑单|附近|周边)+$/, "");
+    if (cleanDest.length >= 2 && !stopDest.some((s) => cleanDest.includes(s))) destGuess = cleanDest;
+  }
 
   let addressGuess = "";
-  const om = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|从|在)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|到|前往|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
+  const om = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|从|在)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|到|前往|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|送快递|送外卖|取快递|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
   if (om && om[1] && om[1] !== destGuess && !["快递三轮车", "外卖", "骑手", "午高峰", "晚高峰", "这里", "附近", "周边"].includes(om[1])) addressGuess = om[1].trim();
 
   return { vehicle, timeSlot, weatherAlert, needs, cityGuess, addressGuess, destGuess };
 }
 
 async function geocodeLandmark(address, city, apiKey, traces) {
-  const { data, ok } = await amapGet("/v3/place/text", { keywords: address, city: city || "", offset: "3", page: "1" }, apiKey, traces, `高德地标检索:${city}${address}`);
+  // 自动剥离末尾动作词，防止“北京理工大学送快递”等短语无法命中高德地标
+  const cleanAddr = String(address || "").trim().replace(/(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|跑单)+$/, "").trim() || String(address || "").trim();
+  const { data, ok } = await amapGet("/v3/place/text", { keywords: cleanAddr, city: city || "", offset: "3", page: "1" }, apiKey, traces, `高德地标检索:${city}${cleanAddr}`);
   if (ok && data.pois?.length) {
     const p = data.pois[0];
     const [px, py] = String(p.location || "").split(",").map(Number);
     if (Number.isFinite(px) && Number.isFinite(py)) {
-      return { name: p.name || address, adcode: String(p.adcode || ""), city: String(p.cityname || city || ""), lng: Number(px.toFixed(6)), lat: Number(py.toFixed(6)) };
+      return { name: p.name || cleanAddr, adcode: String(p.adcode || ""), city: String(p.cityname || city || ""), lng: Number(px.toFixed(6)), lat: Number(py.toFixed(6)) };
     }
   }
-  const { data: gData, ok: gOk } = await amapGet("/v3/geocode/geo", { address, city: city || "" }, apiKey, traces, `高德地理编码:${city}${address}`);
+  const { data: gData, ok: gOk } = await amapGet("/v3/geocode/geo", { address: cleanAddr, city: city || "" }, apiKey, traces, `高德地理编码:${city}${cleanAddr}`);
   if (gOk && gData.geocodes?.length) {
     const g = gData.geocodes[0];
     const [px, py] = String(g.location || "").split(",").map(Number);
     if (Number.isFinite(px) && Number.isFinite(py)) {
-      return { name: address, adcode: String(g.adcode || ""), city: String(g.city || city || ""), lng: Number(px.toFixed(6)), lat: Number(py.toFixed(6)) };
+      return { name: cleanAddr, adcode: String(g.adcode || ""), city: String(g.city || city || ""), lng: Number(px.toFixed(6)), lat: Number(py.toFixed(6)) };
     }
   }
   return null;

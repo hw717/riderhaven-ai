@@ -656,16 +656,21 @@ function applyVoiceCommandAndPlan(spokenText) {
     "吃饭", "吃顿", "喝水", "热水", "歇脚", "厕所", "卫生间", "顺路",
     "附近", "周边", "现在", "天冷", "很冷", "有点", "想", "找", "买", "办",
   ];
-  const destMatch = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|那边|那里|想|顺路|还要|我要|帮我|然后|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
+  const destMatch = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|送东西|送文件|快递|外卖|办事|跑单|接单|附近|周边|一带|那边|那里|想|顺路|还要|我要|帮我|然后|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
   let destFound = "";
-  if (destMatch && destMatch[1] && !stopDest.some((w) => destMatch[1].includes(w))) {
-    destFound = destMatch[1].trim();
-    $("rider-dest-input").value = destFound;
+  if (destMatch && destMatch[1]) {
+    const cleanDest = destMatch[1].trim().replace(/(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|快递|外卖|跑单|附近|周边)+$/, "");
+    if (cleanDest.length >= 2 && !stopDest.some((w) => cleanDest.includes(w))) {
+      destFound = cleanDest;
+      $("rider-dest-input").value = destFound;
+    } else {
+      $("rider-dest-input").value = "";
+    }
   } else {
     $("rider-dest-input").value = "";
   }
 
-  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|从|在)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|到|前往|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
+  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|从|在)\s*([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|到|前往|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|送快递|送外卖|取快递|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
   const stopOri = ["外卖", "快递", "附近", "周边", "这里", "北京", "上海", "杭州"];
   if (oriMatch && oriMatch[1] && !stopOri.includes(oriMatch[1]) && oriMatch[1] !== destFound) {
     $("rider-addr-input").value = oriMatch[1].trim();
@@ -1032,11 +1037,14 @@ function renderRiderPlanUI() {
     if (topCluster?.anchor) {
       const ta = topCluster.anchor;
       const topNavUrl = `https://uri.amap.com/navigation?to=${ta.lng},${ta.lat},${encodeURIComponent(ta.name)}&mode=ride&coordinate=gaode&callnative=1`;
+      const subText = dest && enr
+        ? `顺路先停：${escapeHtml(ta.name)} → 再往 ${escapeHtml(dest.name)}（仅多绕 +${enr.added_detour_m}米）`
+        : `前往：${escapeHtml(ta.name)}（约 ${topCluster.route?.ride_distance_m ?? topCluster.straight_m} 米 · ${topCluster.route?.ride_duration_min ?? 3} 分钟）`;
       topNavWrap.innerHTML = `
         <a class="big-amap-nav-btn" href="${topNavUrl}" target="_blank" rel="noopener">
           <div>
             <div>🧭 打开高德地图骑行导航 ↗</div>
-            <span class="big-amap-nav-sub">前往：${escapeHtml(ta.name)}（约 ${topCluster.route?.ride_distance_m ?? topCluster.straight_m} 米 · ${topCluster.route?.ride_duration_min ?? 3} 分钟）</span>
+            <span class="big-amap-nav-sub">${subText}</span>
           </div>
         </a>
       `;
