@@ -380,9 +380,8 @@ function bindGlobalEvents() {
 
 let activeSpeechRec = null;
 let voiceListening = false;
-let voiceSessionSeq = 0; // 会话序号守卫：彻底屏蔽上一次录音残留的异步 onerror/onend 回调
+let voiceSessionSeq = 0; // 会话序号守卫：跨 iOS / Android / 桌面浏览器彻底屏蔽残留异步回调
 let voiceSilenceTimer = null;
-const IS_IOS_BROWSER = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 function clearVoiceTimers() {
   if (voiceSilenceTimer) {
@@ -416,12 +415,9 @@ function initVoicePlugin() {
   const closeBtn = $("btn-voice-close");
   if (!fab || !bubble) return;
 
-  // iOS Safari 底层存在 AVAudioSession 冲突：自动调用 speechSynthesis 播报会导致后续第二次语音录音收不到声音；
-  // 因此在 iOS 上默认关闭“自动播报”，改为结果气泡里提供“🔊 朗读结果”按钮按需点播，确保连续多次说话都稳定可用。
-  const ttsCb = $("voice-tts-check");
-  if (ttsCb && IS_IOS_BROWSER) {
-    ttsCb.checked = false;
-  }
+  // 跨端统一策略（覆盖 iOS Safari、Android Chrome/Edge 与桌面浏览器）：
+  // 默认不自动调用 speechSynthesis 抢占系统音频焦点，避免打断第二次语音录音；
+  // 结果气泡内常驻“🔊 朗读结果”按钮按需点播，用户也可手动勾选“搜完自动语音播报”。
 
   closeBtn?.addEventListener("click", () => {
     cancelVoiceRecognition();
@@ -522,8 +518,15 @@ function startVoiceSessionSync(SpeechRec, sid) {
       let txt = "";
       let isFinal = false;
       for (let i = 0; i < ev.results.length; i++) {
-        txt += ev.results[i][0]?.transcript || "";
+        const seg = (ev.results[i][0]?.transcript || "").trim();
         if (ev.results[i].isFinal) isFinal = true;
+        if (!seg) continue;
+        // 兼容 Android Chrome 常见的累积重复片段 bug（避免把同一句话拼两遍）
+        if (txt && seg.startsWith(txt)) {
+          txt = seg;
+        } else if (!txt.endsWith(seg)) {
+          txt += seg;
+        }
       }
       latestText = txt.trim();
       if (latestText) {
