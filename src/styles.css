@@ -883,16 +883,111 @@ textarea.text-input {
 .trace-entry.err { border-left: 3px solid var(--rose); }
 
 @media (max-width: 980px) {
-  body { overflow: auto; height: auto; }
-  .topbar { flex-wrap: wrap; padding: 10px 14px; }
-  .weather-bar { align-items: flex-start; text-align: left; }
+  body { overflow: auto; height: auto; font-size: 15px; }
+
+  /* 手机端顶栏紧凑布局：保证首屏给地图与下方操作区留足空间 */
+  .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; min-height: auto; }
+  .brand { flex-shrink: 0; }
+  .brand-badge { width: 28px; height: 28px; font-size: 14px; border-radius: 8px; }
+  .brand-title { font-size: 16.5px; white-space: nowrap; }
+  .brand-sub { display: none; }
+  .view-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; }
+  .view-tab { font-size: 14.5px; padding: 8px 6px; text-align: center; }
+  .weather-bar { order: 2; flex: 1; min-width: 0; align-items: flex-end; text-align: right; }
+  .weather-main, .weather-tip { white-space: normal; line-height: 1.3; }
+  .weather-main { font-size: 12.5px; }
+  .weather-tip { font-size: 11.5px; }
+
+  /* 手机端首屏：上方紧凑地图（约占屏高 28%）+ 下方圆角卡片自然承接，一眼看见所有功能 */
   .workspace { overflow: visible; height: auto; }
   .view-panel { height: auto; }
   .view-panel.active { flex-direction: column; }
-  .split-left { width: 100%; min-width: 0; border-right: none; border-bottom: 1px solid var(--border); order: 2; }
-  .split-right { flex: none; width: 100%; height: 480px; min-height: 440px; order: 1; }
-  .map-container { width: 100%; height: 480px; min-height: 440px; }
-  .map-legend { bottom: 12px; right: 10px; max-width: 175px; font-size: 11px; }
-  .map-kpi-bar { max-width: calc(100% - 24px); }
+  .split-right {
+    flex: none;
+    width: 100%;
+    height: 28vh;
+    min-height: 200px;
+    max-height: 245px;
+    order: 1;
+  }
+  .map-container {
+    width: 100%;
+    height: 28vh;
+    min-height: 200px;
+    max-height: 245px;
+  }
+  .split-left {
+    width: 100%;
+    min-width: 0;
+    order: 2;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    margin-top: -14px;
+    padding: 12px 14px 28px;
+    position: relative;
+    z-index: 6;
+    box-shadow: 0 -4px 16px rgba(44, 37, 32, 0.08);
+    gap: 12px;
+  }
+  .split-left::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--border-strong);
+    margin: 0 auto 2px;
+  }
+
+  /* 紧凑地图悬浮条，避免遮挡小屏地图主体 */
+  .map-kpi-bar { top: 8px; left: 8px; gap: 6px; max-width: calc(100% - 16px); }
+  .map-kpi { padding: 5px 8px; border-radius: 8px; }
+  .map-kpi-label { font-size: 10.5px; }
+  .map-kpi-val { font-size: 12.5px; }
+  .map-legend { bottom: 18px; right: 8px; max-width: 170px; padding: 7px 9px; font-size: 11px; gap: 3px; }
+
+  /* 手机端放大字号与触控热区（输入框 16px 兼防 iOS 自动放大） */
+  .card { padding: 14px; border-radius: 13px; }
+  .section-label { font-size: 15.5px; margin-bottom: 10px; }
+  .field-caption { font-size: 13.5px; margin-bottom: 6px; }
+  .opt-tag { font-size: 12px; }
+  .clear-inline-btn { font-size: 13px; padding: 2px 4px; }
+  .seg-btn { padding: 11px 12px; }
+  .seg-btn strong { font-size: 15.5px; }
+  .seg-btn span { font-size: 12.5px; line-height: 1.4; }
+  .text-input, .select-input { font-size: 16px; padding: 10px 12px; min-height: 44px; border-radius: 10px; }
+  textarea.text-input { min-height: 68px; line-height: 1.5; }
+  .btn-primary { font-size: 16px; padding: 13px 16px; border-radius: 11px; }
+  .loc-btn { font-size: 13.5px; padding: 5px 12px; }
+  .quick-pills { gap: 8px; margin-top: 10px; }
+  .quick-pill { font-size: 13.5px; padding: 6px 12px; }
+  .saving-banner { font-size: 14px; padding: 13px 14px; }
+  .saving-cell { padding: 9px 6px; }
+  .saving-cell strong { font-size: 16.5px; }
+  .saving-cell span { font-size: 12px; }
+  .safety-care-banner { font-size: 14px; padding: 10px 12px; line-height: 1.55; }
+  .tag { font-size: 12.5px; padding: 3px 9px; }
+  .cluster-card { padding: 15px; }
+  .cluster-title { font-size: 16.5px; line-height: 1.4; }
+  .cluster-meta { font-size: 13.5px; margin-top: 4px; }
+  .facility-row { font-size: 14px; padding: 8px 10px; }
+  .food-box-title { font-size: 14px; margin-bottom: 8px; }
+  .food-item { font-size: 14px; padding: 9px 10px; margin-bottom: 6px; }
+  .food-offer-badge { font-size: 12.5px; padding: 3px 8px; }
+  .nav-link-btn {
+    width: 100%;
+    justify-content: center;
+    font-size: 15.5px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    margin-top: 12px;
+  }
   .dash-grid-2 { grid-template-columns: 1fr; }
+  .dash-table { font-size: 13.5px; }
+  .dash-table th { font-size: 13px; }
+  .district-chip { font-size: 14px; padding: 7px 12px; }
+  .station-item { padding: 11px 12px; }
+  .station-name { font-size: 14.5px; }
+  .station-meta, .station-issue { font-size: 13px; }
 }
