@@ -882,10 +882,17 @@ textarea.text-input {
 .trace-entry.ok { border-left: 3px solid var(--sage); }
 .trace-entry.err { border-left: 3px solid var(--rose); }
 
+/* 仅手机端显示的渐进式两段交互控件（桌面端隐藏） */
+.mobile-only-bar,
+.mobile-legend-toggle,
+.mobile-peek-map-btn {
+  display: none;
+}
+
 @media (max-width: 980px) {
   body { overflow: auto; height: auto; font-size: 15px; }
 
-  /* 手机端顶栏紧凑布局：保证首屏给地图与下方操作区留足空间 */
+  /* 手机端顶栏紧凑布局 */
   .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; min-height: auto; }
   .brand { flex-shrink: 0; }
   .brand-badge { width: 28px; height: 28px; font-size: 14px; border-radius: 8px; }
@@ -898,39 +905,103 @@ textarea.text-input {
   .weather-main { font-size: 12.5px; }
   .weather-tip { font-size: 11.5px; }
 
-  /* 手机端首屏：上方紧凑地图（约占屏高 28%）+ 下方圆角卡片自然承接，一眼看见所有功能 */
   .workspace { overflow: visible; height: auto; }
   .view-panel { height: auto; }
   .view-panel.active { flex-direction: column; }
-  .split-right {
+
+  /* 手机端视图一（顺路补给）两段式交互：先专注清晰填需求，点击推荐后切换至舒展大图+结果卡片 */
+  #view-rider.mobile-stage-input .split-right,
+  #view-rider.mobile-stage-input .rider-result-stage,
+  #view-rider.mobile-stage-input .mobile-only-bar {
+    display: none !important;
+  }
+  #view-rider.mobile-stage-input .split-left {
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    border-radius: 0;
+    margin-top: 0;
+    box-shadow: none;
+    padding: 14px 14px 28px;
+    gap: 12px;
+  }
+  #view-rider.mobile-stage-input .split-left::before {
+    display: none;
+  }
+  .mobile-peek-map-btn {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface-soft);
+    color: var(--ink-secondary);
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  /* 手机端结果态：顶部返回条 + 50% 屏高舒展大图 + 下方推荐卡片 */
+  #view-rider.mobile-stage-result .rider-input-stage {
+    display: none !important;
+  }
+  #view-rider.mobile-stage-result .mobile-only-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    order: 0;
+    padding: 9px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-back-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-soft);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mobile-result-summary {
+    font-size: 13px;
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #view-rider.mobile-stage-result .split-right {
     flex: none;
     width: 100%;
-    height: 28vh;
-    min-height: 200px;
-    max-height: 245px;
+    height: 50vh;
+    min-height: 360px;
+    max-height: 460px;
     order: 1;
   }
-  .map-container {
+  #view-rider.mobile-stage-result .map-container {
     width: 100%;
-    height: 28vh;
-    min-height: 200px;
-    max-height: 245px;
+    height: 50vh;
+    min-height: 360px;
+    max-height: 460px;
   }
-  .split-left {
+  #view-rider.mobile-stage-result .split-left {
     width: 100%;
     min-width: 0;
     order: 2;
     border-right: none;
-    border-bottom: none;
     border-radius: 18px 18px 0 0;
     margin-top: -14px;
-    padding: 12px 14px 28px;
+    padding: 12px 14px 32px;
     position: relative;
     z-index: 6;
     box-shadow: 0 -4px 16px rgba(44, 37, 32, 0.08);
     gap: 12px;
   }
-  .split-left::before {
+  #view-rider.mobile-stage-result .split-left::before {
     content: "";
     display: block;
     width: 38px;
@@ -940,12 +1011,65 @@ textarea.text-input {
     margin: 0 auto 2px;
   }
 
-  /* 紧凑地图悬浮条，避免遮挡小屏地图主体 */
+  /* 手机端视图二（驿站选址规划）保持宽敞地图 */
+  #view-sandbox .split-right {
+    flex: none;
+    width: 100%;
+    height: 44vh;
+    min-height: 300px;
+    max-height: 380px;
+    order: 1;
+  }
+  #view-sandbox .map-container {
+    width: 100%;
+    height: 44vh;
+    min-height: 300px;
+    max-height: 380px;
+  }
+  #view-sandbox .split-left {
+    width: 100%;
+    min-width: 0;
+    order: 2;
+    border-right: none;
+    padding: 14px 14px 28px;
+    gap: 12px;
+  }
+
+  /* 手机端地图悬浮层克制化：图例默认收纳为右下角“图例”小按钮，不遮挡路线 */
   .map-kpi-bar { top: 8px; left: 8px; gap: 6px; max-width: calc(100% - 16px); }
-  .map-kpi { padding: 5px 8px; border-radius: 8px; }
+  .map-kpi { padding: 5px 9px; border-radius: 8px; }
   .map-kpi-label { font-size: 10.5px; }
-  .map-kpi-val { font-size: 12.5px; }
-  .map-legend { bottom: 18px; right: 8px; max-width: 170px; padding: 7px 9px; font-size: 11px; gap: 3px; }
+  .map-kpi-val { font-size: 13px; }
+  .mobile-legend-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    bottom: 20px;
+    right: 10px;
+    z-index: 16;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 253, 250, 0.94);
+    color: var(--ink-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 99px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+  }
+  #rider-map-legend {
+    display: none;
+    bottom: 56px;
+    right: 10px;
+    max-width: 180px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  #rider-map-legend.legend-open {
+    display: flex;
+  }
+  #view-sandbox .map-legend { bottom: 14px; right: 8px; max-width: 175px; padding: 7px 9px; font-size: 11px; gap: 3px; }
 
   /* 手机端放大字号与触控热区（输入框 16px 兼防 iOS 自动放大） */
   .card { padding: 14px; border-radius: 13px; }

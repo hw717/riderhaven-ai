@@ -35,9 +35,14 @@
     <!-- ===================================================== -->
     <!-- 视图一：顺路补给（面向外卖员与快递员的干净主界面）        -->
     <!-- ===================================================== -->
-    <section id="view-rider" class="view-panel active">
+    <section id="view-rider" class="view-panel active mobile-stage-input">
+      <!-- 手机端结果态顶部返回条（桌面端自动隐藏） -->
+      <div id="mobile-result-bar" class="mobile-only-bar">
+        <button id="btn-mobile-back-input" class="mobile-back-btn" type="button">‹ 修改位置/需求</button>
+        <span id="mobile-result-summary" class="mobile-result-summary">建外SOHO · 顺路补给</span>
+      </div>
       <aside class="split-left">
-        <div class="card card-soft">
+        <div class="card card-soft rider-input-stage">
           <div class="section-label"><span>我是</span></div>
           <div class="seg-group">
             <button id="btn-veh-ebike" class="seg-btn active" type="button">
@@ -66,7 +71,7 @@
           <div id="slot-hint-line" style="font-size:11.5px;color:#84796e;margin-top:4px;"></div>
         </div>
 
-        <div class="card">
+        <div class="card rider-input-stage">
           <div class="section-label">
             <span>我现在的位置与需求</span>
             <button id="btn-use-location" class="loc-btn" type="button">📍 使用当前位置</button>
@@ -90,11 +95,12 @@
           </button>
           <div style="font-size:11.5px;color:#84796e;margin-top:10px;">附近试试：</div>
           <div id="quick-pills-wrap" class="quick-pills"></div>
+          <button id="btn-mobile-show-map" class="mobile-peek-map-btn" type="button">直接查看当前地图与推荐 ›</button>
         </div>
 
-        <div id="rider-baseline-box" class="saving-banner"></div>
+        <div id="rider-baseline-box" class="saving-banner rider-result-stage"></div>
 
-        <div>
+        <div class="rider-result-stage">
           <div class="section-label" style="margin-bottom:10px;">
             <span>推荐补给点</span>
             <span class="tag tag-sage">200m 步行圈</span>
@@ -105,7 +111,8 @@
 
       <div class="split-right">
         <div id="rider-map-kpi" class="map-kpi-bar"></div>
-        <div class="map-legend">
+        <button id="btn-mobile-legend" class="mobile-legend-toggle" type="button">图例</button>
+        <div id="rider-map-legend" class="map-legend">
           <div class="map-legend-title">地图图例</div>
           <div class="legend-item"><span class="legend-dot" style="background:#374151;"></span> 当前起点 / 下一站</div>
           <div class="legend-item"><span class="legend-dot" style="background:#c48840;"></span> 换电/充电点</div>
@@ -147,7 +154,7 @@
           <div id="sandbox-v1-card" style="margin-top:12px;"></div>
         </div>
 
-        <div class="card">
+        <div class="card rider-input-stage">
           <div class="section-label"><span>时段与图层</span></div>
           <div class="input-row">
             <select id="sandbox-time-select" class="select-input">
@@ -173,7 +180,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card rider-input-stage">
           <div class="section-label"><span>新增设施选址模拟</span></div>
           <select id="sandbox-facility-select" class="select-input" style="margin-bottom:10px;">
             <option value="station_24h">24h 智能暖新微驿站</option>
@@ -197,7 +204,7 @@
           <div id="sandbox-mclp-chart" class="chart-box-sm"></div>
         </div>
 
-        <div class="card">
+        <div class="card rider-input-stage">
           <div class="section-label"><span>存量驿站空置风险体检</span></div>
           <div id="station-diagnosis-list"></div>
         </div>
@@ -227,11 +234,11 @@
     <section id="view-overview" class="view-panel">
       <div class="dashboard-scroll">
         <div class="dash-grid-2">
-          <div class="card">
+          <div class="card rider-input-stage">
             <div class="section-label"><span>五街区补给设施密度与餐饮规模对比</span></div>
             <div id="chart-equity" class="chart-box"></div>
           </div>
-          <div class="card">
+          <div class="card rider-input-stage">
             <div class="section-label"><span>分开跑三处 vs 200m 步行圈一站式（真实骑行距离）</span></div>
             <div id="chart-baseline-all" class="chart-box"></div>
           </div>
@@ -257,7 +264,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card rider-input-stage">
           <div class="section-label" style="flex-wrap:wrap;">
             <span>错峰骑手友好餐馆推荐合作清单</span>
             <select id="canteen-filter-select" class="select-input" style="width:200px;">

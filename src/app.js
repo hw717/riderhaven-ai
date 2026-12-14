@@ -359,6 +359,46 @@ function bindGlobalEvents() {
   $("canteen-custom-addr").addEventListener("keydown", (e) => {
     if (e.key === "Enter") runCustomCanteenAnalysis();
   });
+
+  // 手机端两段式交互：输入态 <-> 舒展地图与推荐结果态 + 可折叠图例
+  $("btn-mobile-back-input")?.addEventListener("click", () => setMobileRiderStage("input"));
+  $("btn-mobile-show-map")?.addEventListener("click", () => setMobileRiderStage("result"));
+  $("btn-mobile-legend")?.addEventListener("click", () => {
+    const lg = $("rider-map-legend");
+    if (!lg) return;
+    const isOpen = lg.classList.toggle("legend-open");
+    $("btn-mobile-legend").textContent = isOpen ? "收起图例" : "图例";
+  });
+}
+
+function setMobileRiderStage(stage) {
+  const sec = $("view-rider");
+  if (!sec) return;
+  sec.classList.toggle("mobile-stage-input", stage === "input");
+  sec.classList.toggle("mobile-stage-result", stage === "result");
+  if (stage === "result") {
+    const res = state.riderPlanResult;
+    const roleLabel = (res?.intent?.vehicle_mode || state.riderVehicle) === "tricycle" ? "快递员" : "外卖员";
+    const oriName = res?.origin?.name || $("rider-addr-input")?.value?.trim() || "当前区域";
+    const destName = res?.destination?.name;
+    const sumEl = $("mobile-result-summary");
+    if (sumEl) {
+      sumEl.textContent = destName ? `${oriName} → ${destName} · ${roleLabel}` : `${oriName} · ${roleLabel}`;
+    }
+    if (window.innerWidth <= 980) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      // 等地图容器从隐藏切为 50vh 可见后再重绘并自适应缩放，避免高德底图留白
+      setTimeout(() => {
+        try {
+          if (state.riderMap && state.riderPlanResult) {
+            state.riderMap.renderRiderPlan(state.riderPlanResult, state.riderSelectedIdx || 0);
+          }
+        } catch (_) {}
+      }, 90);
+    }
+  } else if (window.innerWidth <= 980) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 async function switchView(viewName) {
@@ -550,6 +590,7 @@ async function executeLiveRiderPlan() {
 
   btn.disabled = false;
   btn.textContent = "帮我找顺路补给点";
+  setMobileRiderStage("result");
 }
 
 function renderRiderPlanUI() {
