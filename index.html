@@ -100,6 +100,9 @@
 
         <div id="rider-baseline-box" class="saving-banner rider-result-stage"></div>
 
+        <!-- 推荐结果顶部显眼的大号高德导航确认按钮（由用户看完地图后自主决定是否跳转） -->
+        <div id="rider-top-nav-wrap" class="rider-top-nav-wrap rider-result-stage"></div>
+
         <div class="rider-result-stage">
           <div class="section-label" style="margin-bottom:10px;">
             <span>推荐补给点</span>
@@ -123,18 +126,18 @@
         <div id="rider-map" class="map-container"></div>
       </div>
 
-      <!-- 独立悬浮语音交互插件（支持全语音免手点闭环：说需求 -> 自动检索 -> 语音播报 -> 倒计时自动跳转高德导航） -->
+      <!-- 独立悬浮语音交互插件（支持语音说需求 -> 自动搜索展示大图 -> 中文语音播报 -> 自主点大按钮跳转高德导航） -->
       <div id="voice-plugin-dock" class="voice-plugin-dock">
         <div id="voice-bubble" class="voice-bubble" aria-live="polite">
           <div class="voice-bubble-head">
             <span id="voice-status-text">请直接说出您的位置与需求</span>
             <button id="btn-voice-close" class="voice-close-btn" type="button" aria-label="关闭语音提示">×</button>
           </div>
-          <div id="voice-transcript" class="voice-transcript">例如：“我现在在北大西门，天冷想找地方歇脚喝热水”</div>
+          <div id="voice-transcript" class="voice-transcript">例如：“我现在在北大南门，之后要去北大附中，顺路换电吃饭”</div>
           <div class="voice-options-row">
             <label class="voice-opt-label">
-              <input id="voice-auto-nav-check" type="checkbox" checked />
-              <span>全语音一条龙（自动搜索 · 语音播报 · 跳转高德导航）</span>
+              <input id="voice-tts-check" type="checkbox" checked />
+              <span>搜完语音播报推荐结果（看完地图后自主选择是否导航）</span>
             </label>
           </div>
           <div id="voice-action-bar" class="voice-action-bar"></div>

@@ -1031,6 +1031,42 @@ textarea.text-input {
   color: #fff;
 }
 
+/* 推荐结果区大号自主高德导航确认按钮 */
+.rider-top-nav-wrap:empty {
+  display: none;
+}
+
+.big-amap-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #c67649, #a85832);
+  color: #fff;
+  text-decoration: none;
+  font-size: 15.5px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(168, 88, 50, 0.28);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.big-amap-nav-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(168, 88, 50, 0.36);
+}
+
+.big-amap-nav-sub {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  opacity: 0.9;
+  margin-top: 2px;
+  text-align: center;
+}
+
 @media (max-width: 980px) {
   body { overflow: auto; height: auto; font-size: 15px; }
 
