@@ -382,6 +382,7 @@ let activeSpeechRec = null;
 let voiceListening = false;
 let voiceSessionSeq = 0; // 会话序号守卫：彻底屏蔽上一次录音残留的异步 onerror/onend 回调
 let voiceSilenceTimer = null;
+const IS_IOS_BROWSER = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 function clearVoiceTimers() {
   if (voiceSilenceTimer) {
@@ -415,6 +416,13 @@ function initVoicePlugin() {
   const closeBtn = $("btn-voice-close");
   if (!fab || !bubble) return;
 
+  // iOS Safari 底层存在 AVAudioSession 冲突：自动调用 speechSynthesis 播报会导致后续第二次语音录音收不到声音；
+  // 因此在 iOS 上默认关闭“自动播报”，改为结果气泡里提供“🔊 朗读结果”按钮按需点播，确保连续多次说话都稳定可用。
+  const ttsCb = $("voice-tts-check");
+  if (ttsCb && IS_IOS_BROWSER) {
+    ttsCb.checked = false;
+  }
+
   closeBtn?.addEventListener("click", () => {
     cancelVoiceRecognition();
     stopVoiceSpeak();
@@ -429,7 +437,7 @@ function initVoicePlugin() {
 
   fab.addEventListener("click", () => {
     if (voiceListening && activeSpeechRec) {
-      // 用户主动点击红色按钮：若已说出文字则提交；若没说完想中断则干净取消，确保下次一键即可重录
+      // 用户主动点击红色按钮：平滑停止当前录音，确保下次一键即可重录
       cancelVoiceRecognition();
       $("voice-status-text").textContent = "已停止录音，再按一下即可重新说";
       return;
@@ -591,9 +599,10 @@ function cancelVoiceRecognition() {
   if (activeSpeechRec) {
     const oldRec = activeSpeechRec;
     activeSpeechRec = null;
-    detachSpeechRec(oldRec);
+    // 用 stop() 替代 abort()：iOS WebKit 调用 abort() 容易锁死底层语音服务导致二次录音收不到声音；
+    // 旧实例的回调已由 voiceSessionSeq 序号守卫屏蔽，让其自然触发 onend 释放麦克风。
     try {
-      oldRec.abort();
+      oldRec.stop();
     } catch (_) {}
   }
   voiceListening = false;
@@ -680,9 +689,10 @@ function handleVoicePlanComplete(res, ttsEnabled) {
   const careText = res.intent?.safety_care || SLOT_HINTS[effSlot] || "";
   const navUrl = `https://uri.amap.com/navigation?to=${a.lng},${a.lat},${encodeURIComponent(a.name)}&mode=ride&coordinate=gaode&callnative=1`;
 
+  const enrouteTalk = dest && enr ? `，休整后前往${dest.name}仅多绕${enr.added_detour_m}米` : "";
+  const speechText = `已为您找到最顺路补给点：${a.name}，骑行约${distM}米，大约${durMin}分钟${enrouteTalk}，附近有${foodCnt}家实惠快餐。${careText}`;
+
   if (ttsEnabled) {
-    const enrouteTalk = dest && enr ? `，休整后前往${dest.name}仅多绕${enr.added_detour_m}米` : "";
-    const speechText = `已为您找到最顺路补给点：${a.name}，骑行约${distM}米，大约${durMin}分钟${enrouteTalk}，附近有${foodCnt}家实惠快餐。${careText}`;
     speakChinese(speechText);
   }
 
@@ -694,12 +704,22 @@ function handleVoicePlanComplete(res, ttsEnabled) {
   bar.classList.add("open");
   bar.innerHTML = `
     <a class="voice-act-btn primary" href="${navUrl}" target="_blank" rel="noopener">去高德地图导航 ↗</a>
-    ${ttsEnabled ? `<button id="btn-voice-stop-tts" class="voice-act-btn" type="button">停止播报</button>` : ""}
+    <button id="btn-voice-read-aloud" class="voice-act-btn" type="button">${ttsEnabled ? "停止播报" : "🔊 朗读结果"}</button>
     <button id="btn-voice-dismiss" class="voice-act-btn" type="button">收起</button>
   `;
-  $("btn-voice-stop-tts")?.addEventListener("click", () => {
-    stopVoiceSpeak();
-    $("voice-status-text").textContent = "已停止播报";
+  let isReading = ttsEnabled;
+  $("btn-voice-read-aloud")?.addEventListener("click", () => {
+    if (isReading) {
+      stopVoiceSpeak();
+      isReading = false;
+      $("btn-voice-read-aloud").textContent = "🔊 朗读结果";
+      $("voice-status-text").textContent = "已停止播报";
+    } else {
+      speakChinese(speechText);
+      isReading = true;
+      $("btn-voice-read-aloud").textContent = "停止播报";
+      $("voice-status-text").textContent = "🔊 正在朗读推荐结果";
+    }
   });
   $("btn-voice-dismiss")?.addEventListener("click", () => {
     stopVoiceSpeak();
