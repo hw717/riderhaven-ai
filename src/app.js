@@ -638,9 +638,11 @@ function applyVoiceCommandAndPlan(spokenText) {
   if (hitCity) $("rider-city-input").value = hitCity;
 
   if (["快递", "三轮", "派件", "装卸"].some((k) => q.includes(k))) {
-    setRiderVehicle("tricycle");
+    state.riderVehicle = "tricycle";
+    updateRiderVehicleUI();
   } else if (["外卖", "送餐", "骑手"].some((k) => q.includes(k))) {
-    setRiderVehicle("ebike");
+    state.riderVehicle = "ebike";
+    updateRiderVehicleUI();
   }
 
   if (["天冷", "好冷", "太冷", "下雨", "暴雨", "下雪", "歇脚", "喝热水", "暖和", "避雨", "避寒"].some((k) => q.includes(k))) {
