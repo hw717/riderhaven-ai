@@ -122,6 +122,21 @@
         </div>
         <div id="rider-map" class="map-container"></div>
       </div>
+
+      <!-- 独立悬浮语音交互插件（仅在“顺路补给”视图显示，按一下直接开口说位置与需求） -->
+      <div id="voice-plugin-dock" class="voice-plugin-dock">
+        <div id="voice-bubble" class="voice-bubble" aria-live="polite">
+          <div class="voice-bubble-head">
+            <span id="voice-status-text">请直接说出您的位置与需求</span>
+            <button id="btn-voice-close" class="voice-close-btn" type="button" aria-label="关闭语音提示">×</button>
+          </div>
+          <div id="voice-transcript" class="voice-transcript">例如：“我现在在北大西门，天冷想找地方歇脚喝热水”</div>
+        </div>
+        <button id="btn-voice-fab" class="voice-fab" type="button" aria-label="语音输入需求">
+          <span class="voice-fab-icon" aria-hidden="true">🎤</span>
+          <span id="voice-fab-label" class="voice-fab-label">语音说需求</span>
+        </button>
+      </div>
     </section>
 
     <!-- ===================================================== -->

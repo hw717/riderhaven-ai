@@ -369,6 +369,150 @@ function bindGlobalEvents() {
     const isOpen = lg.classList.toggle("legend-open");
     $("btn-mobile-legend").textContent = isOpen ? "收起图例" : "图例";
   });
+
+  // 独立悬浮语音交互插件（调用浏览器原生中文语音识别 Web Speech API，按一下直接说话并自动规划）
+  initVoicePlugin();
+}
+
+let activeSpeechRec = null;
+let voiceListening = false;
+
+function initVoicePlugin() {
+  const fab = $("btn-voice-fab");
+  const bubble = $("voice-bubble");
+  const closeBtn = $("btn-voice-close");
+  if (!fab || !bubble) return;
+
+  closeBtn?.addEventListener("click", () => {
+    stopVoiceRecognition();
+    bubble.classList.remove("open");
+  });
+
+  fab.addEventListener("click", () => {
+    if (voiceListening) {
+      stopVoiceRecognition();
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    bubble.classList.add("open");
+
+    if (!SpeechRec) {
+      $("voice-status-text").textContent = "当前浏览器暂不支持网页直录";
+      $("voice-transcript").textContent = "请用手机自带 Safari / Chrome 打开本页，或直接点输入框调起系统键盘上的 🎤 语音听写。";
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      activeSpeechRec = rec;
+      rec.lang = "zh-CN";
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+
+      let latestText = "";
+
+      rec.onstart = () => {
+        voiceListening = true;
+        fab.classList.add("listening");
+        $("voice-fab-label").textContent = "正在听...点此结束";
+        $("voice-status-text").textContent = "🎤 正在听您说（说完自动规划）";
+        $("voice-transcript").textContent = "比如：“我在北大西门，天冷想找地方歇脚喝热水”";
+      };
+
+      rec.onresult = (ev) => {
+        let txt = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          txt += ev.results[i][0]?.transcript || "";
+        }
+        latestText = txt.trim();
+        if (latestText) {
+          $("voice-transcript").textContent = `“${latestText}”`;
+        }
+      };
+
+      rec.onerror = (ev) => {
+        const msgMap = {
+          "not-allowed": "未获得麦克风权限，请在浏览器地址栏允许使用麦克风后重试。",
+          "no-speech": "刚才没有听到声音，请靠近手机再按一下重新说。",
+          network: "语音识别服务暂不可用，建议直接点输入框用手机键盘 🎤 语音输入。",
+        };
+        $("voice-status-text").textContent = "语音未完成";
+        $("voice-transcript").textContent = msgMap[ev.error] || `语音识别中断（${ev.error}），请重试或使用键盘语音输入。`;
+      };
+
+      rec.onend = () => {
+        voiceListening = false;
+        activeSpeechRec = null;
+        fab.classList.remove("listening");
+        $("voice-fab-label").textContent = "语音说需求";
+        if (latestText) {
+          applyVoiceCommandAndPlan(latestText);
+        }
+      };
+
+      rec.start();
+    } catch (err) {
+      voiceListening = false;
+      fab.classList.remove("listening");
+      $("voice-fab-label").textContent = "语音说需求";
+      $("voice-status-text").textContent = "无法启动麦克风";
+      $("voice-transcript").textContent = "请确认使用 HTTPS 链接并允许麦克风权限，或用手机输入法自带语音键输入。";
+    }
+  });
+}
+
+function stopVoiceRecognition() {
+  if (activeSpeechRec) {
+    try {
+      activeSpeechRec.stop();
+    } catch (_) {}
+    activeSpeechRec = null;
+  }
+  voiceListening = false;
+  $("btn-voice-fab")?.classList.remove("listening");
+  const lbl = $("voice-fab-label");
+  if (lbl) lbl.textContent = "语音说需求";
+}
+
+function applyVoiceCommandAndPlan(spokenText) {
+  const q = spokenText.replace(/[。！？，,]+$/g, "").trim();
+  if (!q) return;
+
+  // 自动识别口述中的城市、身份、室内歇脚偏好、当前位置与下一站目的地
+  const cities = ["北京", "上海", "杭州", "深圳", "广州", "成都", "南京", "武汉", "西安", "苏州", "天津", "重庆"];
+  const hitCity = cities.find((c) => q.includes(c));
+  if (hitCity) $("rider-city-input").value = hitCity;
+
+  if (["快递", "三轮", "派件", "装卸"].some((k) => q.includes(k))) {
+    setRiderVehicle("tricycle");
+  } else if (["外卖", "送餐", "骑手"].some((k) => q.includes(k))) {
+    setRiderVehicle("ebike");
+  }
+
+  if (["天冷", "好冷", "下雨", "暴雨", "下雪", "歇脚", "喝热水", "暖和", "避雨", "避寒"].some((k) => q.includes(k))) {
+    state.riderWeatherAlert = true;
+    $("rider-weather-check").checked = true;
+  }
+
+  const destMatch = q.match(/(?:休整后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|要去|下一站去|下一站是|准备去|打算去)[\s，,、]*(?:我要去|要去|去|到)?([\u4e00-\u9fa5A-Za-z0-9·\-]{2,16}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|,|，|。|$)/);
+  const stopDest = ["地方", "休整", "休息", "换电", "吃饭", "顺路", "附近", "周边", "哪里"];
+  let destFound = "";
+  if (destMatch && destMatch[1] && !stopDest.some((w) => destMatch[1].includes(w))) {
+    destFound = destMatch[1].trim();
+    $("rider-dest-input").value = destFound;
+  }
+
+  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|在)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,16}?)(?:派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|剩|有|天冷|很冷|要|去|,|，|。|\s|$)/);
+  const stopOri = ["外卖", "快递", "附近", "周边", "这里", "北京", "上海", "杭州"];
+  if (oriMatch && oriMatch[1] && !stopOri.includes(oriMatch[1]) && oriMatch[1] !== destFound) {
+    $("rider-addr-input").value = oriMatch[1].trim();
+  }
+
+  $("rider-query-input").value = q;
+  $("voice-status-text").textContent = "已识别，正在帮您顺路规划...";
+  setTimeout(() => $("voice-bubble")?.classList.remove("open"), 2400);
+  runLiveRiderPlan();
 }
 
 function setMobileRiderStage(stage) {
