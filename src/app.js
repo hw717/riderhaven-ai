@@ -1,0 +1,1153 @@
+// 暖途智驿 (RiderHaven AI) 主应用控制器
+import { loadAmapJsApi, RiderMapEngine } from "./mapEngine.js";
+import {
+  computeFeelsLikeClient,
+  diagnoseStations,
+  matchFriendlyCanteens,
+  solveLocalFallbackClusters,
+  solveMclpPlacement,
+} from "./spatialAlgo.js";
+import { escapeHtml, TraceLogger } from "./traceLogger.js";
+
+const state = {
+  activeView: "rider",
+  config: null,
+  cityConfig: null,
+  dataset: null,
+  traceLogger: new TraceLogger(),
+
+  riderVehicle: "ebike",
+  riderTimeSlot: "auto",
+  riderWeatherAlert: false,
+  riderExactCoords: null,
+  riderPlanResult: null,
+  riderSelectedIdx: 0,
+  riderMap: null,
+
+  sandboxDistrictId: "jianwai",
+  customDistricts: {},
+  sandboxTimeSlot: "offpeak",
+  sandboxVehicle: "ebike",
+  sandboxFacilityType: "station_24h",
+  sandboxNewCount: 4,
+  sandboxRideLimitMin: 5,
+  sandboxArterialWeight: 70,
+  sandboxLayers: {
+    heatmap: true,
+    stations: true,
+    mclp: true,
+    baselineRing: true,
+    swap: true,
+    toilet: false,
+    courier: false,
+  },
+  sandboxMap: null,
+  sandboxChart: null,
+
+  canteenDistrictFilter: "all",
+  overviewCharts: [],
+};
+
+const SLOT_HINTS = {
+  any: "不管什么时候跑单，平平安安最重要，累了就顺路歇一会儿！",
+  morning: "早起辛苦啦，记得先吃口热乎早饭再跑单，注意路滑慢行！",
+  lunch: "午高峰单多路急，再赶也要看清路口和来车，顺手喝口水歇口气！",
+  offpeak: "午高峰忙完了吧，趁现在不那么赶，好好吃顿热乎饭、歇歇脚吧！",
+  evening_rush: "晚高峰人多车多，请一定小心哦，自己的安全最重要！",
+  night: "夜里视线不好天也凉，多穿点注意安全，累了就进屋喝杯热水暖暖身子！",
+};
+
+const SLOT_LABELS = {
+  morning: "早间",
+  lunch: "午高峰",
+  offpeak: "午后错峰",
+  evening_rush: "晚高峰",
+  night: "晚间夜宵",
+};
+
+function detectCurrentTimeSlot() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = now.getMinutes();
+  if (h >= 6 && h < 11) return "morning";
+  if (h >= 11 && h < 14) return "lunch";
+  if (h >= 14 && h < 17) return "offpeak";
+  if (h === 17 || h === 18 || (h === 19 && m <= 30)) return "evening_rush";
+  return "night";
+}
+
+function getEffectiveTimeSlot(slotVal) {
+  return slotVal === "auto" ? detectCurrentTimeSlot() : slotVal;
+}
+
+function updateSlotHintText(slotVal) {
+  const el = $("slot-hint-line");
+  if (!el) return;
+  const eff = getEffectiveTimeSlot(slotVal);
+  if (slotVal === "auto") {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    el.textContent = `当前 ${hh}:${mm}（${SLOT_LABELS[eff]}）· ${SLOT_HINTS[eff]}`;
+  } else {
+    el.textContent = SLOT_HINTS[slotVal] || "";
+  }
+  el.style.color = "#96562a";
+  el.style.fontWeight = eff === "evening_rush" || eff === "night" ? "600" : "500";
+}
+
+const QUICK_SCENARIOS = [
+  {
+    label: "朗琴园 → 太平里 · 顺路休整",
+    vehicle: "tricycle",
+    timeSlot: "morning",
+    weather: false,
+    city: "北京",
+    address: "广安门外朗琴园",
+    destination: "太平里",
+    query: "在广安门外朗琴园派件，想找小路好停靠不堵路、附近有公厕和实惠快餐的休整点。休整后，我要去太平里派件。",
+  },
+  {
+    label: "建外SOHO · 午后换电吃饭",
+    vehicle: "ebike",
+    timeSlot: "offpeak",
+    weather: false,
+    city: "北京",
+    address: "国贸建外SOHO",
+    destination: "",
+    query: "刚在国贸附近跑完午高峰，剩15%电，找个顺路能换电、有公厕、能吃实惠热饭且好停的地方",
+  },
+  {
+    label: "北新桥 · 晚上歇脚喝热水",
+    vehicle: "ebike",
+    timeSlot: "night",
+    weather: true,
+    city: "北京",
+    address: "北新桥簋街",
+    destination: "",
+    query: "晚上在北新桥跑夜宵单，天挺冷的，想找还开着门能歇脚喝热水、有公厕和热饭的地方",
+  },
+  {
+    label: "中关村 · 顺路换电加简餐",
+    vehicle: "ebike",
+    timeSlot: "offpeak",
+    weather: false,
+    city: "北京",
+    address: "中关村大街",
+    destination: "",
+    query: "在中关村附近送完单，想找顺路换电、上公厕、吃顿便宜热饭的地方",
+  },
+  {
+    label: "北七家 · 附近换电与面馆",
+    vehicle: "ebike",
+    timeSlot: "offpeak",
+    weather: false,
+    city: "北京",
+    address: "昌平北七家",
+    destination: "",
+    query: "在北七家这边跑远单电量见底，想找附近能换电和吃碗热面的地方",
+  },
+  {
+    label: "杭州 · 未来科技城",
+    vehicle: "ebike",
+    timeSlot: "offpeak",
+    weather: false,
+    city: "杭州",
+    address: "杭州未来科技城",
+    destination: "",
+    query: "在杭州未来科技城跑完午高峰，找附近能换电、上公厕和吃顿实惠快餐的地方",
+  },
+];
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function getDistrictById(id) {
+  if (state.customDistricts[id]) return state.customDistricts[id];
+  return (state.dataset?.districts || []).find((d) => d.id === id) || state.dataset?.districts?.[0];
+}
+
+function formatParkingHint(score, roadTier, vehicleMode) {
+  if (roadTier === "老城胡同微巷" && vehicleMode === "tricycle") return "窄巷注意会车·勿占通道";
+  if (score >= 0.78) return "非主干道·请停白线区";
+  if (score >= 0.55) return "路侧短停·留意白线";
+  return "主路易严管·请找侧街白线";
+}
+
+async function bootstrap() {
+  try {
+    const [cfgResp, cityResp, dataResp, logResp] = await Promise.all([
+      fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      fetch("./config/city_config.json").then((r) => r.json()),
+      fetch("./data/beijing_5streets_dataset.json").then((r) => r.json()),
+      fetch("./logs/amap_call_trace_sample.json").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+
+    state.config = cfgResp;
+    state.cityConfig = cityResp;
+    state.dataset = dataResp;
+
+    if (logResp?.logs) {
+      state.traceLogger.seedInitial(logResp.logs);
+    }
+
+    // 默认“按当前时间自动匹配”，无需手动挑选时段；也可随时切为“不限时段”或指定时段提前规划
+    state.riderTimeSlot = "auto";
+    $("rider-time-select").value = "auto";
+    updateSlotHintText("auto");
+
+    bindGlobalEvents();
+    renderQuickScenarioPills();
+    renderDistrictChips();
+    renderTraceDrawer();
+
+    if (cfgResp?.jsApiKey) {
+      try {
+        await loadAmapJsApi(cfgResp.jsApiKey, cfgResp.securityJsCode, state.traceLogger);
+        state.riderMap = new RiderMapEngine("rider-map", state.traceLogger);
+        await state.riderMap.init([116.4535, 39.9082], 14.5);
+      } catch (mapErr) {
+        console.warn("AMap init warning:", mapErr);
+      }
+    } else {
+      $("rider-map").innerHTML = `<div style="padding:32px;color:#6b5f54;line-height:1.8;">当前为静态预览模式，实时地图与全国实时接口需通过在线服务端（Vercel）或本地 <code>python server.py</code> 注入高德环境变量后启用；左侧 5 大北京试点街区数据与分析看板均可直接体验。</div>`;
+    }
+
+    const jw = getDistrictById("jianwai");
+    if (jw) {
+      state.riderPlanResult = solveLocalFallbackClusters(jw, state.riderVehicle, state.riderTimeSlot, false);
+      updateWeatherBar(state.riderPlanResult.weather, false);
+      renderRiderPlanUI();
+      try {
+        state.riderMap?.renderRiderPlan(state.riderPlanResult, 0);
+      } catch (renderErr) {
+        console.warn("Initial map render warning:", renderErr);
+      }
+    }
+  } catch (err) {
+    console.error("Bootstrap error:", err);
+  }
+}
+
+function updateWeatherBar(weather, forcedIndoor = false) {
+  const mainEl = $("weather-main");
+  const tipEl = $("weather-tip");
+  if (!mainEl || !tipEl) return;
+
+  const city = weather?.city || "北京市";
+  const wText = weather?.weather || "晴";
+  const temp = weather?.temperature ?? "--";
+  const windDir = weather?.winddirection || "北";
+  const windPow = weather?.windpower || "≤3";
+  let feels = weather?.feels_like;
+  if (feels == null && temp !== "--") {
+    const tNum = Number(temp);
+    const hNum = Number(weather?.humidity ?? 40);
+    if (Number.isFinite(tNum)) {
+      feels = computeFeelsLikeClient(tNum, windPow, Number.isFinite(hNum) ? hNum : 40);
+    }
+  }
+
+  const windStr = windPow.includes("级") ? `${windDir}风 ${windPow}` : `${windDir}风 ${windPow}级`;
+  const feelsStr = feels != null ? `体感 ${feels}°C` : "";
+  mainEl.textContent = `${city} · ${wText} ${temp}°C${feelsStr ? ` · ${feelsStr}` : ""} · ${windStr}`;
+
+  const isColdOrBad = forcedIndoor || Boolean(weather?.severe_alert);
+  const tipText = forcedIndoor
+    ? "已开启优先室内歇脚（暖和/避雨）"
+    : weather?.weather_tip || (isColdOrBad ? "天冷风寒，已优先推荐暖和室内歇脚点" : "天气适宜，按顺路好停优先推荐");
+  tipEl.textContent = tipText;
+  tipEl.className = `weather-tip${isColdOrBad ? " warm-note" : ""}`;
+}
+
+function bindGlobalEvents() {
+  document.querySelectorAll(".view-tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchView(btn.dataset.view));
+  });
+
+  $("open-trace-btn")?.addEventListener("click", () => {
+    renderTraceDrawer();
+    $("trace-drawer").classList.add("open");
+  });
+  $("close-trace-btn")?.addEventListener("click", () => $("trace-drawer").classList.remove("open"));
+  $("trace-drawer")?.addEventListener("click", (e) => {
+    if (e.target === $("trace-drawer")) $("trace-drawer").classList.remove("open");
+  });
+  $("export-trace-btn")?.addEventListener("click", () => state.traceLogger.exportJson());
+
+  state.traceLogger.subscribe((logs) => {
+    const countEl = $("trace-count-inline");
+    if (countEl) countEl.textContent = String(logs.length);
+    if ($("trace-drawer")?.classList.contains("open")) {
+      renderTraceDrawer();
+    }
+  });
+
+  $("btn-veh-ebike").addEventListener("click", () => {
+    state.riderVehicle = "ebike";
+    updateRiderVehicleUI();
+  });
+  $("btn-veh-tricycle").addEventListener("click", () => {
+    state.riderVehicle = "tricycle";
+    updateRiderVehicleUI();
+  });
+  $("rider-time-select").addEventListener("change", (e) => {
+    state.riderTimeSlot = e.target.value;
+    updateSlotHintText(state.riderTimeSlot);
+  });
+  $("rider-addr-input").addEventListener("input", () => {
+    state.riderExactCoords = null;
+  });
+  $("btn-clear-dest").addEventListener("click", () => {
+    $("rider-dest-input").value = "";
+    $("rider-dest-input").focus();
+  });
+  $("btn-use-location").addEventListener("click", () => locateCurrentPosition());
+  $("rider-weather-check").addEventListener("change", (e) => {
+    state.riderWeatherAlert = e.target.checked;
+    updateWeatherBar(state.riderPlanResult?.weather, state.riderWeatherAlert);
+  });
+  $("rider-plan-btn").addEventListener("click", () => executeLiveRiderPlan());
+
+  $("sandbox-custom-btn").addEventListener("click", () => runCustomAreaAnalysis());
+  $("sandbox-custom-addr").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runCustomAreaAnalysis();
+  });
+
+  // 沙盘端
+  $("sandbox-time-select").addEventListener("change", (e) => {
+    state.sandboxTimeSlot = e.target.value;
+    refreshSandbox();
+  });
+  $("sandbox-veh-select").addEventListener("change", (e) => {
+    state.sandboxVehicle = e.target.value;
+    refreshSandbox();
+  });
+  $("sandbox-facility-select").addEventListener("change", (e) => {
+    state.sandboxFacilityType = e.target.value;
+    refreshSandbox();
+  });
+  $("slider-count").addEventListener("input", (e) => {
+    state.sandboxNewCount = Number(e.target.value);
+    $("val-count").textContent = `${state.sandboxNewCount} 个`;
+    refreshSandbox();
+  });
+  $("slider-ride").addEventListener("input", (e) => {
+    state.sandboxRideLimitMin = Number(e.target.value);
+    $("val-ride").textContent = `${state.sandboxRideLimitMin} 分钟`;
+    refreshSandbox();
+  });
+  $("slider-arterial").addEventListener("input", (e) => {
+    state.sandboxArterialWeight = Number(e.target.value);
+    $("val-arterial").textContent = `${state.sandboxArterialWeight}%`;
+    refreshSandbox();
+  });
+
+  document.querySelectorAll("[data-layer]").forEach((cb) => {
+    cb.addEventListener("change", (e) => {
+      state.sandboxLayers[e.target.dataset.layer] = e.target.checked;
+      refreshSandbox();
+    });
+  });
+
+  $("canteen-filter-select").addEventListener("change", (e) => {
+    state.canteenDistrictFilter = e.target.value;
+    renderCanteenTable();
+  });
+  $("canteen-custom-btn").addEventListener("click", () => runCustomCanteenAnalysis());
+  $("canteen-custom-addr").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runCustomCanteenAnalysis();
+  });
+}
+
+async function switchView(viewName) {
+  state.activeView = viewName;
+  document.querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+  document.querySelectorAll(".view-panel").forEach((p) => p.classList.toggle("active", p.id === `view-${viewName}`));
+
+  if (viewName === "sandbox") {
+    if (!state.sandboxMap && window.AMap) {
+      state.sandboxMap = new RiderMapEngine("sandbox-map", state.traceLogger);
+      const d = getDistrictById(state.sandboxDistrictId);
+      await state.sandboxMap.init(d?.center || [116.4535, 39.9082], 14.5);
+    }
+    setTimeout(() => {
+      state.sandboxMap?.map?.resize();
+      refreshSandbox();
+    }, 60);
+  } else if (viewName === "rider") {
+    setTimeout(() => state.riderMap?.map?.resize(), 60);
+  } else if (viewName === "overview") {
+    setTimeout(() => renderOverviewDashboard(), 60);
+  }
+}
+
+function updateRiderVehicleUI() {
+  $("btn-veh-ebike").className = `seg-btn${state.riderVehicle === "ebike" ? " active" : ""}`;
+  $("btn-veh-tricycle").className = `seg-btn${state.riderVehicle === "tricycle" ? " active" : ""}`;
+}
+
+function renderQuickScenarioPills() {
+  const wrap = $("quick-pills-wrap");
+  wrap.innerHTML = "";
+  QUICK_SCENARIOS.forEach((sc) => {
+    const btn = document.createElement("button");
+    btn.className = "quick-pill";
+    btn.type = "button";
+    btn.textContent = sc.label;
+    btn.addEventListener("click", () => {
+      state.riderVehicle = sc.vehicle;
+      state.riderTimeSlot = sc.timeSlot;
+      state.riderWeatherAlert = sc.weather;
+      updateRiderVehicleUI();
+      $("rider-time-select").value = sc.timeSlot;
+      updateSlotHintText(sc.timeSlot);
+      $("rider-weather-check").checked = sc.weather;
+      $("rider-city-input").value = sc.city;
+      $("rider-addr-input").value = sc.address;
+      $("rider-dest-input").value = sc.destination || "";
+      $("rider-query-input").value = sc.query;
+      state.riderExactCoords = null;
+      executeLiveRiderPlan();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+async function locateCurrentPosition() {
+  const btn = $("btn-use-location");
+  btn.disabled = true;
+  btn.textContent = "📍 正在定位...";
+
+  const applyLoc = (info) => {
+    if (info?.city) $("rider-city-input").value = info.city;
+    if (info?.address) $("rider-addr-input").value = info.address;
+    if (info?.lng && info?.lat) {
+      state.riderExactCoords = { lng: info.lng, lat: info.lat, adcode: info.adcode || "", name: info.address || "当前位置" };
+    }
+    if (info?.trace_logs?.length) {
+      state.traceLogger.appendLive(info.trace_logs, "当前位置解析");
+    }
+    btn.disabled = false;
+    btn.textContent = "📍 已定位当前位置";
+    setTimeout(() => {
+      btn.textContent = "📍 使用当前位置";
+    }, 2200);
+  };
+
+  const fallbackIp = async () => {
+    try {
+      const r = await fetch("/api/amap/ip").then((x) => x.json());
+      if (r?.ok) {
+        applyLoc(r);
+        return;
+      }
+    } catch (_) {}
+    btn.disabled = false;
+    btn.textContent = "📍 定位受限，请手动输入";
+    setTimeout(() => {
+      btn.textContent = "📍 使用当前位置";
+    }, 2500);
+  };
+
+  if (!navigator.geolocation) {
+    await fallbackIp();
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const lng = pos.coords.longitude;
+        const lat = pos.coords.latitude;
+        const r = await fetch(`/api/amap/regeo?lng=${lng}&lat=${lat}`).then((x) => x.json());
+        if (r?.ok) {
+          applyLoc(r);
+        } else {
+          await fallbackIp();
+        }
+      } catch (_) {
+        await fallbackIp();
+      }
+    },
+    async () => {
+      await fallbackIp();
+    },
+    { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+  );
+}
+
+async function executeLiveRiderPlan() {
+  const btn = $("rider-plan-btn");
+  btn.disabled = true;
+  btn.textContent = "正在为你查找顺路补给点...";
+
+  const effectiveSlot = getEffectiveTimeSlot(state.riderTimeSlot);
+  const payload = {
+    city: $("rider-city-input").value.trim() || "北京",
+    address: $("rider-addr-input").value.trim(),
+    destination: $("rider-dest-input").value.trim(),
+    query: $("rider-query-input").value.trim(),
+    vehicle_mode: state.riderVehicle,
+    time_slot: effectiveSlot,
+    weather_alert: state.riderWeatherAlert,
+  };
+  if (state.riderExactCoords) {
+    payload.lng = state.riderExactCoords.lng;
+    payload.lat = state.riderExactCoords.lat;
+    payload.adcode = state.riderExactCoords.adcode;
+    payload.location_name = state.riderExactCoords.name;
+    payload.use_exact_coords = true;
+  }
+
+  let liveData = null;
+  try {
+    const resp = await fetch("/api/agent/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (data?.ok && data.clusters?.length) {
+      liveData = data;
+    }
+  } catch (err) {
+    console.warn("Live API fallback triggered:", err);
+  }
+
+  if (liveData) {
+    state.riderPlanResult = liveData;
+    state.riderSelectedIdx = 0;
+    if (liveData.trace_logs?.length) {
+      state.traceLogger.appendLive(liveData.trace_logs, "顺路补给实时规划");
+    }
+    updateWeatherBar(liveData.weather, state.riderWeatherAlert);
+    renderRiderPlanUI();
+    try {
+      state.riderMap?.renderRiderPlan(liveData, 0);
+    } catch (mapErr) {
+      console.warn("Map render warning:", mapErr);
+    }
+  } else {
+    const hintText = `${payload.address} ${payload.query}`;
+    const matchedDistrict =
+      (state.dataset?.districts || []).find((x) => hintText.includes(x.name.replace(/街道|镇/, ""))) ||
+      getDistrictById("jianwai");
+    state.riderPlanResult = solveLocalFallbackClusters(
+      matchedDistrict,
+      state.riderVehicle,
+      state.riderTimeSlot,
+      state.riderWeatherAlert
+    );
+    state.riderSelectedIdx = 0;
+    updateWeatherBar(state.riderPlanResult.weather, state.riderWeatherAlert);
+    renderRiderPlanUI();
+    try {
+      state.riderMap?.renderRiderPlan(state.riderPlanResult, 0);
+    } catch (_) {}
+  }
+
+  btn.disabled = false;
+  btn.textContent = "帮我找顺路补给点";
+}
+
+function renderRiderPlanUI() {
+  const res = state.riderPlanResult;
+  if (!res) return;
+
+  const b = res.baseline || {};
+  const roleLabel = res.intent?.vehicle_mode === "tricycle" ? "快递员" : "外卖员";
+  const dest = res.destination;
+  const topCluster = res.clusters?.[state.riderSelectedIdx] || res.clusters?.[0];
+  const enr = topCluster?.enroute_summary;
+  const effSlot = getEffectiveTimeSlot(res.intent?.time_slot || state.riderTimeSlot);
+  const careText = res.intent?.safety_care || SLOT_HINTS[effSlot] || "";
+  const safetyCareHtml = careText
+    ? `<div class="safety-care-banner">${escapeHtml(careText)}</div>`
+    : "";
+  const slotNoteHtml = "";
+
+  if (dest && enr) {
+    $("rider-baseline-box").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="color:#9c5330;">沿途顺路规划：${escapeHtml(res.origin?.name || "")} → ${escapeHtml(dest.name)}</strong>
+        <span style="font-size:11.5px;color:#84796e;">${roleLabel}</span>
+      </div>
+      <div class="saving-grid">
+        <div class="saving-cell">
+          <strong>多绕 +${enr.added_detour_m} 米</strong>
+          <span>直达 ${enr.direct_m}m → 途经 ${enr.via_stop_m}m</span>
+        </div>
+        <div class="saving-cell">
+          <strong>仅多花 +${enr.added_detour_min} 分</strong>
+          <span>全程骑行约 ${enr.via_stop_min} 分钟</span>
+        </div>
+        <div class="saving-cell">
+          <strong>少跑 ${b.saved_distance_m ?? 600} 米</strong>
+          <span>对比分开找三处</span>
+        </div>
+      </div>
+      ${slotNoteHtml}${safetyCareHtml}
+    `;
+  } else {
+    $("rider-baseline-box").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong style="color:#9c5330;">顺路一次搞定 · 对比分开跑约省下</strong>
+        <span style="font-size:11.5px;color:#84796e;">${escapeHtml(res.origin?.name || "")} · ${roleLabel}</span>
+      </div>
+      <div class="saving-grid">
+        <div class="saving-cell">
+          <strong>少跑 ${b.saved_distance_m ?? 600} 米</strong>
+          <span>少绕路 ${b.saved_distance_pct ?? 35}%</span>
+        </div>
+        <div class="saving-cell">
+          <strong>省 ${b.saved_time_min ?? 4.5} 分钟</strong>
+          <span>一次停车全搞定</span>
+        </div>
+        <div class="saving-cell">
+          <strong>省电减碳 ${b.saved_co2_g_per_trip ?? 10} g</strong>
+          <span>少跑更省续航</span>
+        </div>
+      </div>
+      ${slotNoteHtml}${safetyCareHtml}
+    `;
+  }
+
+  const listWrap = $("rider-clusters-wrap");
+  listWrap.innerHTML = "";
+  const catNames = { swap: "换电/充电", toilet: "公共厕所", station: "歇脚驿站" };
+
+  (res.clusters || []).forEach((c, idx) => {
+    const card = document.createElement("div");
+    card.className = `cluster-card${idx === state.riderSelectedIdx ? " selected" : ""}`;
+    const parkHint = formatParkingHint(c.parking_safety || 0.75, c.road_tier, res.intent?.vehicle_mode);
+    const parkCls = (c.parking_safety || 0.75) >= 0.78 ? "tag-sage" : (c.parking_safety || 0.75) >= 0.55 ? "tag-warm" : "tag-rose";
+
+    // 核心配套（换电、公厕、驿站）
+    const facilitiesHtml = ["swap", "toilet", "station"]
+      .filter((cat) => c.members?.[cat])
+      .map((cat) => {
+        const p = c.members[cat];
+        const distTxt = p.walk_from_anchor_m != null ? `步行约 ${p.walk_from_anchor_m} 米` : "主停靠点";
+        return `<div class="facility-row"><span><b>${catNames[cat]}</b> · ${escapeHtml(p.name)}</span><span style="color:#3b7660;white-space:nowrap;">${distTxt}</span></div>`;
+      })
+      .join("");
+
+    // 200m 步行圈及附近至少 3 家实惠快餐
+    const foodList = c.foods?.length ? c.foods.slice(0, 3) : c.members?.food ? [c.members.food] : [];
+    const foodsHtml = foodList
+      .map((f) => {
+        const priceTxt = f.avg_cost ? `人均约 ¥${f.avg_cost}` : "平价快餐";
+        const walkTxt = f.walk_from_anchor_m != null ? `步行 ${f.walk_from_anchor_m}m` : "就在旁边";
+        const offerHtml = f.rider_offer ? `<div class="food-offer-badge">${escapeHtml(f.rider_offer)}</div>` : "";
+        return `
+          <div class="food-item">
+            <div class="food-item-top">
+              <span><b>${escapeHtml(f.name)}</b> <span style="color:#6b7280;font-size:11px;">(${priceTxt})</span></span>
+              <span style="color:#3b7660;font-size:11.5px;white-space:nowrap;">${walkTxt}</span>
+            </div>
+            ${offerHtml}
+          </div>`;
+      })
+      .join("");
+
+    const navUrl = `https://uri.amap.com/navigation?to=${c.anchor.lng},${c.anchor.lat},${encodeURIComponent(c.anchor.name)}&mode=ride&coordinate=gaode`;
+    const nextLegHtml = dest && c.route_to_dest
+      ? `<a class="nav-link-btn" style="margin-left:6px;background:#f1f5f7;color:#486f8c;" target="_blank" rel="noopener" href="https://uri.amap.com/navigation?from=${c.anchor.lng},${c.anchor.lat},${encodeURIComponent(c.anchor.name)}&to=${dest.lng},${dest.lat},${encodeURIComponent(dest.name)}&mode=ride&coordinate=gaode">休整后去${escapeHtml(dest.name)} ↗</a>`
+      : "";
+    const enrouteMeta = dest && c.enroute_summary
+      ? `去补给点 <b>${c.route?.ride_distance_m} 米（${c.route?.ride_duration_min}分）</b> → 再去${escapeHtml(dest.name)} <b>${c.route_to_dest?.ride_distance_m} 米（${c.route_to_dest?.ride_duration_min}分）</b> · 顺路仅多绕 <b>+${c.enroute_summary.added_detour_m} 米</b>`
+      : `骑行约 <b>${c.route?.ride_distance_m || c.straight_m} 米</b> · <b>${c.route?.ride_duration_min || 3} 分钟</b> · ${escapeHtml(c.road_tier)}`;
+
+    const anchorReasonTag = c.anchor_reason
+      ? `<span class="tag tag-warm">${escapeHtml(c.anchor_reason)}</span>`
+      : "";
+
+    card.innerHTML = `
+      <div class="cluster-head">
+        <div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="tag ${idx === 0 ? "tag-sage" : "tag-neutral"}">${idx === 0 ? (dest ? "最顺路沿途推荐" : "最顺路推荐") : `备选 ${idx + 1}`}</span>
+            ${anchorReasonTag}
+            <span class="tag ${parkCls}">${escapeHtml(parkHint)}</span>
+          </div>
+          <div class="cluster-title">${escapeHtml(c.anchor.name)}</div>
+          <div class="cluster-meta">${enrouteMeta}</div>
+        </div>
+      </div>
+      <div class="facility-grid">${facilitiesHtml}</div>
+      <div class="food-box">
+        <div class="food-box-title">周边实惠快餐推荐（优先 200m 步行圈内）</div>
+        ${foodsHtml || `<div style="font-size:12px;color:#6b7280;">附近暂无匹配快餐信息</div>`}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;">
+        <a class="nav-link-btn" target="_blank" rel="noopener" href="${navUrl}">${dest ? "先导航去补给点 ↗" : "高德导航去这里 ↗"}</a>
+        ${nextLegHtml}
+      </div>
+    `;
+
+    card.addEventListener("click", (e) => {
+      if (e.target.tagName === "A") return;
+      state.riderSelectedIdx = idx;
+      renderRiderPlanUI();
+      state.riderMap?.renderRiderPlan(res, idx);
+    });
+    listWrap.appendChild(card);
+  });
+
+  // 地图悬浮 KPI：顺路模式显示顺路多绕距离 + 全程骑行 + 停靠条件
+  const top = res.clusters?.[state.riderSelectedIdx];
+  if (top && dest && top.enroute_summary) {
+    $("rider-map-kpi").innerHTML = `
+      <div class="map-kpi-card"><div class="map-kpi-label">顺路仅多绕</div><div class="map-kpi-val" style="color:#547c5d;">+${top.enroute_summary.added_detour_m} 米</div></div>
+      <div class="map-kpi-card"><div class="map-kpi-label">A→停→B 全程</div><div class="map-kpi-val">约 ${top.enroute_summary.via_stop_min} 分钟</div></div>
+      <div class="map-kpi-card"><div class="map-kpi-label">停靠条件</div><div class="map-kpi-val">${escapeHtml(formatParkingHint(top.parking_safety || 0.75, top.road_tier, res.intent?.vehicle_mode))}</div></div>
+    `;
+  } else {
+    $("rider-map-kpi").innerHTML = top
+      ? `
+        <div class="map-kpi-card"><div class="map-kpi-label">骑行距离</div><div class="map-kpi-val">${top.route?.ride_distance_m} 米</div></div>
+        <div class="map-kpi-card"><div class="map-kpi-label">骑行用时</div><div class="map-kpi-val">约 ${top.route?.ride_duration_min} 分钟</div></div>
+        <div class="map-kpi-card"><div class="map-kpi-label">停靠条件</div><div class="map-kpi-val">${escapeHtml(formatParkingHint(top.parking_safety || 0.75, top.road_tier, res.intent?.vehicle_mode))}</div></div>
+      `
+      : "";
+  }
+}
+
+// ======================================================
+// 视图二：街区规划沙盘
+// ======================================================
+async function runCustomAreaAnalysis() {
+  const addr = $("sandbox-custom-addr").value.trim();
+  const city = $("sandbox-custom-city").value.trim() || "北京";
+  const radiusM = Number($("sandbox-custom-radius").value) || 1500;
+  if (!addr) {
+    $("sandbox-custom-addr").focus();
+    return;
+  }
+
+  const btn = $("sandbox-custom-btn");
+  btn.disabled = true;
+  btn.textContent = "正在采集该区域设施...";
+
+  try {
+    const resp = await fetch("/api/sandbox/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, address: addr, radius_m: radiusM }),
+    });
+    const data = await resp.json();
+    if (data?.ok && data.district) {
+      const dist = data.district;
+      state.customDistricts[dist.id] = dist;
+      state.sandboxDistrictId = dist.id;
+      if (data.trace_logs?.length) {
+        state.traceLogger.appendLive(data.trace_logs, `自定义区域选址评估(${dist.name})`);
+      }
+      if (data.weather) {
+        updateWeatherBar(data.weather, false);
+      }
+      // 取消固定5试点的高亮，并把新评估区加为一个可切换临时标签
+      renderDistrictChips();
+      refreshSandbox();
+    } else {
+      alert(data?.error || "未能找到该地点，请换个更明确的路名或商圈名试试。");
+    }
+  } catch (err) {
+    console.warn("Custom area analyze failed:", err);
+    alert("实时区域采集遇到网络波动，请稍后再试。");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "实时评估该区域";
+  }
+}
+
+function renderDistrictChips() {
+  const wrap = $("district-tabs-wrap");
+  const selectEl = $("canteen-filter-select");
+  wrap.innerHTML = "";
+  const allDistricts = [
+    ...(state.dataset?.districts || []),
+    ...Object.values(state.customDistricts || {}),
+  ];
+  // 重建友好餐馆筛选列表
+  if (selectEl) {
+    const curVal = selectEl.value || "all";
+    selectEl.innerHTML = `<option value="all">全部试点街区</option>`;
+    allDistricts.forEach((d) => {
+      const opt = document.createElement("option");
+      opt.value = d.id;
+      opt.textContent = `${d.district} · ${d.name}`;
+      selectEl.appendChild(opt);
+    });
+    selectEl.value = curVal;
+  }
+  allDistricts.forEach((d) => {
+    const btn = document.createElement("button");
+    btn.className = `district-chip${d.id === state.sandboxDistrictId ? " active" : ""}`;
+    btn.textContent = d.is_custom
+      ? `★ ${d.name} (${d.district.replace("市", "")})`
+      : `${d.name} (${d.district.replace("区", "")})`;
+    btn.addEventListener("click", () => {
+      state.sandboxDistrictId = d.id;
+      document.querySelectorAll(".district-chip").forEach((el) => el.classList.remove("active"));
+      btn.classList.add("active");
+      refreshSandbox();
+    });
+    wrap.appendChild(btn);
+  });
+}
+
+function refreshSandbox() {
+  const d = getDistrictById(state.sandboxDistrictId);
+  if (!d) return;
+
+  const v1 = d.v1_metrics || {};
+  const pois = d.pois || {};
+  const metricsGridHtml = d.is_custom
+    ? `
+      <div class="v1-cell"><small>评估范围</small><b>${v1.area_km2} km²</b></div>
+      <div class="v1-cell"><small>实采驿站</small><b>${(pois.station || []).length} 处</b></div>
+      <div class="v1-cell"><small>实采换电</small><b>${(pois.swap || []).length} 处</b></div>
+      <div class="v1-cell"><small>实采公厕</small><b>${(pois.toilet || []).length} 处</b></div>
+      <div class="v1-cell"><small>实采快餐</small><b>${(pois.food || []).length} 家</b></div>
+      <div class="v1-cell"><small>快递网点</small><b>${(pois.courier || []).length} 处</b></div>
+    `
+    : `
+      <div class="v1-cell"><small>辖区面积</small><b>${v1.area_km2} km²</b></div>
+      <div class="v1-cell"><small>餐饮门店</small><b>${v1.catering_total} 家</b></div>
+      <div class="v1-cell"><small>职住比</small><b>${v1.job_housing_ratio}</b></div>
+      <div class="v1-cell"><small>写字楼密度</small><b>${v1.office_density_km2}/km²</b></div>
+      <div class="v1-cell"><small>小区密度</small><b>${v1.residential_density_km2}/km²</b></div>
+      <div class="v1-cell"><small>快餐占比</small><b>${v1.fast_food_ratio_pct}%</b></div>
+    `;
+
+  $("sandbox-v1-card").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:13.5px;">${escapeHtml(d.district)} · ${escapeHtml(d.name)}</strong>
+      <span class="tag tag-neutral">${escapeHtml(d.archetype)}</span>
+    </div>
+    <div class="v1-metric-grid">${metricsGridHtml}</div>
+  `;
+
+  const diagnosed = diagnoseStations(d, state.sandboxTimeSlot, state.sandboxVehicle);
+  const mclp = solveMclpPlacement(d, {
+    facilityType: state.sandboxFacilityType,
+    count: state.sandboxNewCount,
+    rideLimitMin: state.sandboxRideLimitMin,
+    arterialAvoidWeight: state.sandboxArterialWeight / 100,
+    timeSlot: state.sandboxTimeSlot,
+    vehicleMode: state.sandboxVehicle,
+  });
+
+  const redCnt = diagnosed.filter((s) => s.status === "red").length;
+  const co2Kg = mclp.greenMetrics.annualSavedCo2Kg;
+  const savedKwh = mclp.greenMetrics.annualSavedKwh;
+  const equivTrees = Math.max(0, Math.round(co2Kg / 18.3));
+  const equivCharges = Math.max(0, Math.round(savedKwh / 1.2));
+  $("sandbox-map-kpi").innerHTML = `
+    <div class="map-kpi-card"><div class="map-kpi-label">没啥人去的驿站</div><div class="map-kpi-val" style="color:#b85c52;">${redCnt} / ${diagnosed.length}</div></div>
+    <div class="map-kpi-card"><div class="map-kpi-label">现状 ${state.sandboxRideLimitMin} 分钟有效覆盖</div><div class="map-kpi-val">${mclp.beforePct}%</div></div>
+    <div class="map-kpi-card"><div class="map-kpi-label">优化选址后覆盖率</div><div class="map-kpi-val" style="color:#547c5d;">${mclp.afterAiPct}% (+${(mclp.afterAiPct - mclp.beforePct).toFixed(1)}%)</div></div>
+    <div class="map-kpi-card">
+      <div class="map-kpi-label">预计年减碳 · 省电</div>
+      <div class="map-kpi-val" style="color:#5b788a;">${co2Kg} kg CO₂</div>
+      <div style="font-size:11px;color:#84796e;margin-top:2px;">≈ 多种 <b>${equivTrees}</b> 棵树一年吸碳 · 省 <b>${equivCharges}</b> 次满电</div>
+    </div>
+  `;
+
+  renderSandboxChart(mclp);
+
+  const stList = $("station-diagnosis-list");
+  stList.innerHTML = "";
+  diagnosed.slice(0, 7).forEach((st) => {
+    const tagCls = st.status === "red" ? "tag-rose" : st.status === "amber" ? "tag-warm" : "tag-sage";
+    const div = document.createElement("div");
+    div.className = "station-item";
+    div.innerHTML = `
+      <div class="station-head">
+        <span>${escapeHtml(st.name)}</span>
+        <span class="tag ${tagCls}">${st.statusLabel} ${st.totalScore}分</span>
+      </div>
+      <div class="station-meta">${escapeHtml(st.road_tier)} · 距核心热区骑行 ${st.rideMin} 分钟 · ${escapeHtml(st.hours)}</div>
+      <div class="station-advice ${st.status}">${escapeHtml(st.advice)}</div>
+    `;
+    div.addEventListener("click", () => {
+      state.sandboxMap?.flyTo(st.lng, st.lat, 16);
+      state.sandboxMap?.openInfo(
+        st.lng,
+        st.lat,
+        `<strong>${escapeHtml(st.name)}</strong> [${escapeHtml(st.statusLabel)}]<br/>${escapeHtml(st.advice)}`
+      );
+    });
+    stList.appendChild(div);
+  });
+
+  state.sandboxMap?.renderSandbox(d, diagnosed, mclp, state.sandboxLayers);
+}
+
+function renderSandboxChart(mclp) {
+  if (!window.echarts) return;
+  const dom = $("sandbox-mclp-chart");
+  if (!state.sandboxChart) {
+    state.sandboxChart = window.echarts.init(dom);
+  }
+  state.sandboxChart.setOption({
+    grid: { top: 30, right: 16, bottom: 30, left: 42 },
+    tooltip: { trigger: "axis", formatter: "{b}: {c}%" },
+    xAxis: {
+      type: "category",
+      data: ["现状有效覆盖", "常规均分布点", "路网潮汐选址"],
+      axisLabel: { fontSize: 11, color: "#5c5249" },
+    },
+    yAxis: { type: "value", max: 100, axisLabel: { formatter: "{value}%", fontSize: 11, color: "#84796e" } },
+    series: [
+      {
+        type: "bar",
+        barWidth: 32,
+        data: [
+          { value: mclp.beforePct, itemStyle: { color: "#cdc4b8", borderRadius: [5, 5, 0, 0] } },
+          { value: mclp.afterBaselinePct, itemStyle: { color: "#d4a46a", borderRadius: [5, 5, 0, 0] } },
+          { value: mclp.afterAiPct, itemStyle: { color: "#547c5d", borderRadius: [5, 5, 0, 0] } },
+        ],
+        label: { show: true, position: "top", formatter: "{c}%", fontWeight: "600", fontSize: 11.5, color: "#2c2520" },
+      },
+    ],
+  });
+}
+
+// ======================================================
+// 视图三：友好餐馆与五街区评估
+// ======================================================
+function renderOverviewDashboard() {
+  const districts = state.dataset?.districts || [];
+  if (!districts.length) return;
+
+  $("overview-district-tbody").innerHTML = districts
+    .map((d) => {
+      const v1 = d.v1_metrics || {};
+      const bc = d.baseline_comparison || {};
+      const supplyCount = (d.pois?.swap?.length || 0) + (d.pois?.toilet?.length || 0) + (d.pois?.station?.length || 0);
+      const supplyDensity = (supplyCount / Math.max(0.5, v1.area_km2)).toFixed(1);
+      return `
+        <tr>
+          <td><b>${escapeHtml(d.district)}·${escapeHtml(d.name)}</b><br/><span style="font-size:11px;color:#6b7280;">${escapeHtml(d.archetype)}</span></td>
+          <td>${v1.area_km2} km²</td>
+          <td>${v1.catering_total} 家<br/><small style="color:#6b7280;">快餐 ${v1.fast_food_ratio_pct}%</small></td>
+          <td><b>${supplyCount} 处</b><br/><small style="color:#486f8c;">密度 ${supplyDensity} 处/km²</small></td>
+          <td>${bc.baseline_total_m || "-"} m / ${bc.baseline_total_min || "-"} min</td>
+          <td><b style="color:#3b7660;">${bc.cluster_total_m || "-"} m / ${bc.cluster_total_min || "-"} min</b></td>
+          <td><span class="tag tag-sage">少绕行 ${bc.saved_distance_pct || 0}% (-${bc.saved_distance_m || 0}m)</span></td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  if (window.echarts) {
+    state.overviewCharts.forEach((c) => c.dispose());
+    state.overviewCharts = [];
+
+    const c1 = window.echarts.init($("chart-equity"));
+    c1.setOption({
+      tooltip: { trigger: "axis" },
+      legend: { bottom: 4, itemGap: 18, textStyle: { fontSize: 12, color: "#5c5249" } },
+      grid: { top: 44, left: 54, right: 54, bottom: 56 },
+      xAxis: {
+        type: "category",
+        data: districts.map((d) => d.name),
+        axisLabel: { fontSize: 11.5, color: "#5c5249", margin: 10 },
+      },
+      yAxis: [
+        {
+          type: "value",
+          name: "设施密度(处/km²)",
+          nameGap: 14,
+          nameTextStyle: { fontSize: 11, color: "#84796e", align: "left" },
+          axisLabel: { fontSize: 11, color: "#84796e" },
+          splitLine: { lineStyle: { color: "#efe9e1" } },
+        },
+        {
+          type: "value",
+          name: "餐饮总数(家)",
+          nameGap: 14,
+          nameTextStyle: { fontSize: 11, color: "#84796e", align: "right" },
+          axisLabel: { fontSize: 11, color: "#84796e" },
+          splitLine: { show: false },
+        },
+      ],
+      series: [
+        {
+          name: "补给设施密度(处/km²)",
+          type: "bar",
+          barWidth: 24,
+          itemStyle: { color: "#b5653d", borderRadius: [5, 5, 0, 0] },
+          data: districts.map((d) =>
+            Number(
+              (
+                ((d.pois?.swap?.length || 0) + (d.pois?.toilet?.length || 0) + (d.pois?.station?.length || 0)) /
+                Math.max(0.5, d.v1_metrics.area_km2)
+              ).toFixed(1)
+            )
+          ),
+        },
+        {
+          name: "餐饮门店数(家)",
+          type: "line",
+          yAxisIndex: 1,
+          smooth: true,
+          itemStyle: { color: "#c48840" },
+          lineStyle: { width: 2.5, color: "#c48840" },
+          data: districts.map((d) => d.v1_metrics.catering_total),
+        },
+      ],
+    });
+
+    const c2 = window.echarts.init($("chart-baseline-all"));
+    c2.setOption({
+      tooltip: { trigger: "axis" },
+      legend: { bottom: 4, itemGap: 18, textStyle: { fontSize: 12, color: "#5c5249" } },
+      grid: { top: 44, left: 60, right: 20, bottom: 56 },
+      xAxis: {
+        type: "category",
+        data: districts.map((d) => d.name),
+        axisLabel: { fontSize: 11.5, color: "#5c5249", margin: 10 },
+      },
+      yAxis: {
+        type: "value",
+        name: "真实骑行距离(米)",
+        nameGap: 14,
+        nameTextStyle: { fontSize: 11, color: "#84796e", align: "left" },
+        axisLabel: { fontSize: 11, color: "#84796e" },
+        splitLine: { lineStyle: { color: "#efe9e1" } },
+      },
+      series: [
+        {
+          name: "分开跑三处(m)",
+          type: "bar",
+          barMaxWidth: 26,
+          itemStyle: { color: "#cdc4b8", borderRadius: [4, 4, 0, 0] },
+          data: districts.map((d) => d.baseline_comparison?.baseline_total_m || 0),
+        },
+        {
+          name: "200m步行圈一站式(m)",
+          type: "bar",
+          barMaxWidth: 26,
+          itemStyle: { color: "#547c5d", borderRadius: [4, 4, 0, 0] },
+          data: districts.map((d) => d.baseline_comparison?.cluster_total_m || 0),
+        },
+      ],
+    });
+    state.overviewCharts.push(c1, c2);
+  }
+
+  renderCanteenTable();
+}
+
+async function runCustomCanteenAnalysis() {
+  const addr = $("canteen-custom-addr").value.trim();
+  const city = $("canteen-custom-city").value.trim() || "北京";
+  const radiusM = Number($("canteen-custom-radius").value) || 1500;
+  if (!addr) {
+    $("canteen-custom-addr").focus();
+    return;
+  }
+
+  const btn = $("canteen-custom-btn");
+  btn.disabled = true;
+  btn.textContent = "正在评估周边餐馆...";
+
+  try {
+    const resp = await fetch("/api/sandbox/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ city, address: addr, radius_m: radiusM }),
+    });
+    const data = await resp.json();
+    if (data?.ok && data.district) {
+      const dist = data.district;
+      state.customDistricts[dist.id] = dist;
+      state.canteenDistrictFilter = dist.id;
+      if (data.trace_logs?.length) {
+        state.traceLogger.appendLive(data.trace_logs, `友好餐馆实时评估(${dist.name})`);
+      }
+      if (data.weather) {
+        updateWeatherBar(data.weather, false);
+      }
+      renderDistrictChips();
+      $("canteen-filter-select").value = dist.id;
+      renderCanteenTable();
+    } else {
+      alert(data?.error || "未能识别该地点，请换个更明确的城市或商圈名试试。");
+    }
+  } catch (err) {
+    console.warn("Custom canteen analysis failed:", err);
+    alert("实时评估遇到网络波动，请稍后再试。");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "实时评估该区域餐馆";
+  }
+}
+
+function renderCanteenTable() {
+  const districts = [
+    ...(state.dataset?.districts || []),
+    ...Object.values(state.customDistricts || {}),
+  ];
+  const filtered =
+    state.canteenDistrictFilter === "all"
+      ? districts
+      : districts.filter((d) => d.id === state.canteenDistrictFilter);
+
+  const perDistrictLimit = state.canteenDistrictFilter === "all" ? 6 : 15;
+  const allCanteens = filtered
+    .flatMap((d) => matchFriendlyCanteens(d).slice(0, perDistrictLimit))
+    .sort((a, b) => b.priorityScore - a.priorityScore)
+    .slice(0, 18);
+
+  $("canteen-tbody").innerHTML = allCanteens.length
+    ? allCanteens
+        .map(
+          (c, i) => `
+      <tr>
+        <td><b>#${i + 1}</b></td>
+        <td>
+          <b>${escapeHtml(c.name)}</b>${c.avg_cost ? ` <span style="color:#84796e;font-size:11px;">(人均约 ¥${c.avg_cost})</span>` : ""}
+          <br/><small style="color:#84796e;">${escapeHtml(c.address)}</small>
+          ${c.rider_offer ? `<br/><span class="food-offer-badge">${escapeHtml(c.rider_offer)}</span>` : ""}
+        </td>
+        <td>${escapeHtml(c.districtArea)}·${escapeHtml(c.districtName)}</td>
+        <td>${c.isBlindSpot ? `<span class="tag tag-rose">驿站盲区 (${c.nearestStationM}m)</span>` : `<span class="tag tag-neutral">近驿站 (${c.nearestStationM}m)</span>`}</td>
+        <td>${escapeHtml(c.suggestedSlot)}</td>
+        <td>日均 +${c.estDailyOrders} 单 / <b style="color:#547c5d;">约 ¥${c.estMonthlyRevenue.toLocaleString()}/月</b></td>
+        <td><span class="tag tag-sage">${c.priorityScore} 分</span></td>
+      </tr>
+    `
+        )
+        .join("")
+    : `<tr><td colspan="7" style="text-align:center;color:#84796e;padding:24px;">该区域范围内暂未检索到匹配的实惠快餐，建议扩大评估半径再试。</td></tr>`;
+}
+
+function renderTraceDrawer() {
+  const logs = state.traceLogger.logs;
+  const countEl = $("trace-count-inline");
+  if (countEl) countEl.textContent = String(logs.length);
+  $("trace-summary").textContent = `已记录 ${logs.length} 次高德接口调用（成功 ${logs.filter((x) => x.ok).length} 次，密钥均已脱敏）。`;
+  $("trace-list").innerHTML = logs
+    .slice(0, 80)
+    .map(
+      (l) => `
+      <div class="trace-entry ${l.ok ? "ok" : "err"}">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;">
+          <span>[${escapeHtml(l.phase || l.tool)}] ${escapeHtml(l.endpoint)}</span>
+          <span style="color:${l.ok ? "#3b7660" : "#b05656"};">${l.ok ? "OK" : "ERR"} · ${l.latency_ms}ms · ${l.returned_items}项</span>
+        </div>
+        <div style="color:#4b5563;margin-top:2px;">${escapeHtml(l.note || "")}</div>
+        <div style="color:#6b7280;margin-top:2px;word-break:break-all;">params: ${escapeHtml(JSON.stringify(l.params || {}))}</div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+bootstrap();

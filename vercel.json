@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/config", "destination": "/api/config.js" },
+    { "source": "/api/agent/plan", "destination": "/api/agent/plan.js" },
+    { "source": "/api/sandbox/analyze", "destination": "/api/sandbox/analyze.js" },
+    { "source": "/api/amap/regeo", "destination": "/api/amap/regeo.js" },
+    { "source": "/api/amap/ip", "destination": "/api/amap/ip.js" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}

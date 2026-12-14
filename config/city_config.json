@@ -1,0 +1,263 @@
+{
+  "schema_version": "1.0.0",
+  "project": "暖途智驿 (RiderHaven AI)",
+  "description": "跨城市可复用空间配置表：支持一键迁移至全国任意城市并按当地气候、车型政策与街区尺度校准权重。",
+  "default_city": "beijing",
+  "cities": {
+    "beijing": {
+      "name": "北京市",
+      "adcode": "110000",
+      "center": [116.397428, 39.90923],
+      "default_zoom": 12,
+      "climate_profile": {
+        "winter_cold_threshold_c": 2,
+        "summer_heat_threshold_c": 34,
+        "rain_shelter_boost": 1.45
+      },
+      "vehicle_profiles": {
+        "ebike": {
+          "label": "外卖员",
+          "avg_speed_kmh": 18,
+          "max_supply_ride_min": 6,
+          "cluster_walk_radius_m": 200,
+          "arterial_penalty": 0.35,
+          "energy_kwh_per_100km": 2.2,
+          "co2_kg_per_kwh": 0.5703,
+          "required_categories": ["swap", "toilet", "food", "station"]
+        },
+        "tricycle": {
+          "label": "快递员",
+          "avg_speed_kmh": 14,
+          "max_supply_ride_min": 8,
+          "cluster_walk_radius_m": 200,
+          "arterial_penalty": 0.65,
+          "energy_kwh_per_100km": 4.8,
+          "co2_kg_per_kwh": 0.5703,
+          "required_categories": ["station", "toilet", "food", "courier"]
+        }
+      },
+      "time_slots": [
+        { "id": "morning", "label": "08:00-10:00 早派件高峰", "courier_weight": 1.35, "rider_weight": 0.75, "station_open_ratio": 0.65 },
+        { "id": "lunch", "label": "11:00-13:30 午送餐高峰", "courier_weight": 0.95, "rider_weight": 1.35, "station_open_ratio": 0.92 },
+        { "id": "offpeak", "label": "14:00-16:30 午后错峰补给窗", "courier_weight": 1.15, "rider_weight": 1.50, "station_open_ratio": 0.85 },
+        { "id": "night", "label": "20:30-24:00 晚间/夜宵补给窗", "courier_weight": 0.55, "rider_weight": 1.30, "station_open_ratio": 0.22 }
+      ],
+      "sample_districts": [
+        {
+          "id": "jianwai",
+          "name": "建外街道",
+          "district": "朝阳区",
+          "adcode": "110105",
+          "street_code": "110105001000",
+          "archetype": "超高密商务核心（CBD）",
+          "center": [116.4535, 39.9082],
+          "search_radius_m": 1600,
+          "v1_metrics": {
+            "area_km2": 3.9,
+            "catering_total": 1534,
+            "chinese_food_density_km2": 180.1,
+            "fast_food_ratio_pct": 7.9,
+            "fast_food_est_count": 121,
+            "coffee_count": 167,
+            "office_count": 329,
+            "office_density_km2": 84.2,
+            "residential_count": 112,
+            "residential_density_km2": 28.7,
+            "mall_count": 25,
+            "job_housing_ratio": 0.31,
+            "workday_holiday_ratio": 1.41,
+            "age_19_29_pct": 49.7,
+            "bachelor_plus_pct": 89.8
+          },
+          "pain_points": [
+            "写字楼密度 84.2 个/km² 全市断层第一，工作日午高峰外卖订单极度集中",
+            "东三环与建国门外大街交通严管，骑手临停取送餐与歇脚违停受罚风险高",
+            "核心 CBD 租金高昂，14:00 后缺乏 15 元以内错峰平价热餐与室内歇脚空间"
+          ],
+          "target_institutions": [
+            "朝阳区建外街道总工会（CBD 骑士驿站运维）",
+            "中国铁塔北京分公司（国贸支路换电柜拓展）",
+            "建外 SOHO / 永安里周边快餐商户"
+          ],
+          "night_economy_factor": 0.85,
+          "arterial_strictness": 0.92,
+          "enclosure_barrier_factor": 0.60
+        },
+        {
+          "id": "zhongguancun",
+          "name": "中关村街道",
+          "district": "海淀区",
+          "adcode": "110108",
+          "street_code": "110108004000",
+          "archetype": "高校科研 + 科创商务融合",
+          "center": [116.3258, 39.9765],
+          "search_radius_m": 1800,
+          "v1_metrics": {
+            "area_km2": 5.3,
+            "catering_total": 902,
+            "chinese_food_density_km2": 98.4,
+            "fast_food_ratio_pct": 10.9,
+            "fast_food_est_count": 98,
+            "coffee_count": 60,
+            "office_count": 207,
+            "office_density_km2": 39.1,
+            "residential_count": 153,
+            "residential_density_km2": 28.9,
+            "mall_count": 5,
+            "job_housing_ratio": 0.74,
+            "workday_holiday_ratio": 1.29,
+            "age_19_29_pct": 56.5,
+            "bachelor_plus_pct": 92.8
+          },
+          "pain_points": [
+            "科研院所与大院围墙密集，直线 200 米常需骑行绕行 1 公里，传统画圆选址假覆盖严重",
+            "年轻客群占比 56.5%、快餐占比 10.9%，全天候外卖与科研包裹派送持续高频",
+            "北四环与知春路路口非机动车道高峰潮汐拥堵，骑手换电补给排队时间长"
+          ],
+          "target_institutions": [
+            "海淀区中关村街道党群服务中心（暖新驿站布局）",
+            "哈啰小哈换电海淀片区运维团队",
+            "双榆树 / 知春路沿线社区快餐商户"
+          ],
+          "night_economy_factor": 1.05,
+          "arterial_strictness": 0.78,
+          "enclosure_barrier_factor": 0.90
+        },
+        {
+          "id": "beixinqiao",
+          "name": "北新桥街道",
+          "district": "东城区",
+          "adcode": "110101",
+          "street_code": "110101005000",
+          "archetype": "高密老城胡同 + 簋街夜经济",
+          "center": [116.4222, 39.9412],
+          "search_radius_m": 1400,
+          "v1_metrics": {
+            "area_km2": 2.7,
+            "catering_total": 610,
+            "chinese_food_density_km2": 119.2,
+            "fast_food_ratio_pct": 6.6,
+            "fast_food_est_count": 40,
+            "coffee_count": 36,
+            "office_count": 87,
+            "office_density_km2": 32.7,
+            "residential_count": 197,
+            "residential_density_km2": 74.1,
+            "mall_count": 1,
+            "job_housing_ratio": 0.75,
+            "workday_holiday_ratio": 1.07,
+            "age_19_29_pct": 52.4,
+            "bachelor_plus_pct": 90.9
+          },
+          "pain_points": [
+            "毗邻簋街夜宵餐饮带，21:00–凌晨骑手高度活跃，但朝九晚五工会驿站关门造成严重时间错位",
+            "小区密度 74.1 个/km² 全市第一且多为老城胡同窄巷，快递电动三轮车会车与临停装卸极难",
+            "中餐密度高达 119.2 家/km²，热门餐饮时段街边非机动车违停外溢突出"
+          ],
+          "target_institutions": [
+            "东城区北新桥街道总工会（簋街夜间骑手服务站延时改造）",
+            "胡同微空间快递三轮车规范临停试点工作组",
+            "东直门内大街周边 24h 便利店及平价面馆"
+          ],
+          "night_economy_factor": 1.55,
+          "arterial_strictness": 0.82,
+          "enclosure_barrier_factor": 0.52
+        },
+        {
+          "id": "guanganmenwai",
+          "name": "广安门外街道",
+          "district": "西城区",
+          "adcode": "110102",
+          "street_code": "110102016000",
+          "archetype": "高密居住主导 + 马连道商贸圈",
+          "center": [116.3385, 39.8886],
+          "search_radius_m": 1800,
+          "v1_metrics": {
+            "area_km2": 5.5,
+            "catering_total": 818,
+            "chinese_food_density_km2": 72.0,
+            "fast_food_ratio_pct": 9.2,
+            "fast_food_est_count": 75,
+            "coffee_count": 38,
+            "office_count": 98,
+            "office_density_km2": 17.6,
+            "residential_count": 218,
+            "residential_density_km2": 39.3,
+            "mall_count": 8,
+            "job_housing_ratio": 1.66,
+            "workday_holiday_ratio": 1.10,
+            "age_19_29_pct": 48.4,
+            "bachelor_plus_pct": 89.8
+          },
+          "pain_points": [
+            "职住比 1.66 全榜最高居住主导，叠加马连道茶叶专业市场（茶艺馆 82 家），生活快递与商贸货运三轮车交织",
+            "大型居住小区门口快递三轮车装卸驻留久，缺乏支路安全临停与分拣饮水休整点",
+            "社区平价快餐基数稳健，但 14:00–17:00 闲时堂食与周边驻留骑手缺乏错峰撮合"
+          ],
+          "target_institutions": [
+            "西城区广安门外街道社区服务中心（马连道骑士友好街区）",
+            "顺丰 / 京东广外片区末端网点联合临停协同点",
+            "马连道与红莲片区平价社区快餐商户"
+          ],
+          "night_economy_factor": 0.90,
+          "arterial_strictness": 0.72,
+          "enclosure_barrier_factor": 0.64
+        },
+        {
+          "id": "beiqijia",
+          "name": "北七家镇",
+          "district": "昌平区",
+          "adcode": "110114",
+          "street_code": "110114107000",
+          "archetype": "近郊超大型广域居住镇",
+          "center": [116.4310, 40.1015],
+          "search_radius_m": 3200,
+          "v1_metrics": {
+            "area_km2": 57.1,
+            "catering_total": 2036,
+            "chinese_food_density_km2": 22.8,
+            "fast_food_ratio_pct": 11.8,
+            "fast_food_est_count": 240,
+            "coffee_count": 37,
+            "office_count": 135,
+            "office_density_km2": 2.4,
+            "residential_count": 532,
+            "residential_density_km2": 9.3,
+            "mall_count": 5,
+            "job_housing_ratio": 1.55,
+            "workday_holiday_ratio": 1.06,
+            "age_19_29_pct": 51.2,
+            "bachelor_plus_pct": 87.4
+          },
+          "pain_points": [
+            "辖区面积高达 57.1 km²（北新桥的 21 倍），住宅小区 532 个广域分散，骑手单均配送里程长、换电续航焦虑突出",
+            "市政公共厕所与暖新驿站空间密度显著低于城六区，存在成片公共补给盲区",
+            "快餐厅数量约 240 家规模庞大，最适合以政商撮合『错峰友好食堂』低成本替代新建重资产驿站"
+          ],
+          "target_institutions": [
+            "昌平区北七家镇总工会与社区治理办",
+            "天通苑北 / 立汤路沿线换电柜运营商",
+            "北七家镇 240+ 家社区快餐及面馆商户"
+          ],
+          "night_economy_factor": 0.98,
+          "arterial_strictness": 0.58,
+          "enclosure_barrier_factor": 0.48
+        }
+      ]
+    },
+    "shanghai_template": {
+      "name": "上海市（跨城迁移配置模板）",
+      "adcode": "310000",
+      "center": [121.473701, 31.230416],
+      "climate_profile": { "winter_cold_threshold_c": 4, "summer_heat_threshold_c": 35, "rain_shelter_boost": 1.55 },
+      "migration_notes": "直接输入上海任意地址即可通过 L2 泛化引擎实时调用高德 MCP/API 跑通；如需 L1 沙盘体检，仅需导入对应街道千舆客流/餐饮 CSV 即可复用。"
+    },
+    "hangzhou_template": {
+      "name": "杭州市（跨城迁移配置模板）",
+      "adcode": "330100",
+      "center": [120.15507, 30.274085],
+      "climate_profile": { "winter_cold_threshold_c": 4, "summer_heat_threshold_c": 36, "rain_shelter_boost": 1.50 },
+      "migration_notes": "杭州雨季长、电动自行车高频集中于未来科技城/滨江高新区，建议将雨天室内驿站权重 rain_shelter_boost 设为 1.50。"
+    }
+  }
+}

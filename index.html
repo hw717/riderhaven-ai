@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>暖途智驿 | 给外卖员和快递员的智能补给推荐指南</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b5653d'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>驿</text></svg>" />
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+</head>
+<body>
+  <!-- 素白克制的顶部导航 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">驿</div>
+      <div>
+        <div class="brand-title">暖途智驿</div>
+        <div class="brand-sub">给外卖员和快递员的智能补给推荐指南</div>
+      </div>
+    </div>
+
+    <nav class="view-tabs" aria-label="功能切换">
+      <button class="view-tab active" data-view="rider">顺路补给</button>
+      <button class="view-tab" data-view="sandbox">驿站选址规划</button>
+      <button class="view-tab" data-view="overview">友好餐馆与评估</button>
+    </nav>
+
+    <div class="weather-bar">
+      <div id="weather-main" class="weather-main">北京市 · 天气获取中...</div>
+      <div id="weather-tip" class="weather-tip">按顺路好停优先推荐</div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ===================================================== -->
+    <!-- 视图一：顺路补给（面向外卖员与快递员的干净主界面）        -->
+    <!-- ===================================================== -->
+    <section id="view-rider" class="view-panel active">
+      <aside class="split-left">
+        <div class="card card-soft">
+          <div class="section-label"><span>我是</span></div>
+          <div class="seg-group">
+            <button id="btn-veh-ebike" class="seg-btn active" type="button">
+              <strong>外卖员</strong>
+              <span>优先找换电、公厕和实惠快餐</span>
+            </button>
+            <button id="btn-veh-tricycle" class="seg-btn" type="button">
+              <strong>快递员</strong>
+              <span>优先避开主干道严管、找公厕与歇脚点</span>
+            </button>
+          </div>
+          <div class="input-row" style="margin-top:12px;margin-bottom:4px;align-items:center;">
+            <select id="rider-time-select" class="select-input">
+              <option value="auto" selected>按当前时间（自动）</option>
+              <option value="any">不限时段</option>
+              <option value="morning">08:00-10:00 早间</option>
+              <option value="lunch">11:00-13:30 午高峰</option>
+              <option value="offpeak">14:00-17:00 午后错峰</option>
+              <option value="evening_rush">17:00-19:30 晚高峰</option>
+              <option value="night">19:30-24:00 晚间夜宵</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5c5249;white-space:nowrap;cursor:pointer;">
+              <input id="rider-weather-check" type="checkbox" /> 优先室内歇脚
+            </label>
+          </div>
+          <div id="slot-hint-line" style="font-size:11.5px;color:#84796e;margin-top:4px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">
+            <span>我现在的位置与需求</span>
+            <button id="btn-use-location" class="loc-btn" type="button">📍 使用当前位置</button>
+          </div>
+          <div class="field-caption">当前位置</div>
+          <div class="input-row">
+            <input id="rider-city-input" class="text-input" style="width:82px;flex-shrink:0;" value="北京" placeholder="城市" />
+            <input id="rider-addr-input" class="text-input" value="国贸建外SOHO" placeholder="现在在哪（如：广安门外朗琴园）" />
+          </div>
+          <div class="field-caption">
+            <span>下一站目的地 <em class="opt-tag">选填，留空则就近找</em></span>
+            <button id="btn-clear-dest" class="clear-inline-btn" type="button">清空</button>
+          </div>
+          <div class="input-row">
+            <input id="rider-dest-input" class="text-input" value="" placeholder="顺路要去哪派件/送餐？不填可直接留空" />
+          </div>
+          <div class="field-caption">具体需求 <em class="opt-tag">选填</em></div>
+          <textarea id="rider-query-input" class="text-input" placeholder="说说你需要什么，如：想换电、上公厕、吃顿实惠热饭...">刚在国贸附近跑完午高峰，剩15%电，找个顺路能换电、有公厕、能吃实惠热饭且好停的地方</textarea>
+          <button id="rider-plan-btn" class="btn-primary" type="button" style="margin-top:10px;">
+            帮我找顺路补给点
+          </button>
+          <div style="font-size:11.5px;color:#84796e;margin-top:10px;">附近试试：</div>
+          <div id="quick-pills-wrap" class="quick-pills"></div>
+        </div>
+
+        <div id="rider-baseline-box" class="saving-banner"></div>
+
+        <div>
+          <div class="section-label" style="margin-bottom:10px;">
+            <span>推荐补给点</span>
+            <span class="tag tag-sage">200m 步行圈</span>
+          </div>
+          <div id="rider-clusters-wrap"></div>
+        </div>
+      </aside>
+
+      <div class="split-right">
+        <div id="rider-map-kpi" class="map-kpi-bar"></div>
+        <div class="map-legend">
+          <div class="map-legend-title">地图图例</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#374151;"></span> 当前起点 / 下一站</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#c48840;"></span> 换电/充电点</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#5b788a;"></span> 公共厕所</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#b5653d;"></span> 实惠快餐</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#547c5d;"></span> 歇脚驿站 / 200m 圈</div>
+        </div>
+        <div id="rider-map" class="map-container"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 视图二：街区规划沙盘（面向街道工会与换电设施规划方）       -->
+    <!-- ===================================================== -->
+    <section id="view-sandbox" class="view-panel">
+      <aside class="split-left">
+        <div class="card card-soft">
+          <div class="section-label"><span>选择试点街区</span></div>
+          <div id="district-tabs-wrap" class="district-tabs"></div>
+
+          <div style="margin-top:12px;padding-top:11px;border-top:1px dashed var(--border-strong);">
+            <div class="field-caption"><span>或者输入全国任意地点实时评估</span></div>
+            <div class="input-row" style="margin-bottom:8px;">
+              <input id="sandbox-custom-city" class="text-input" style="width:76px;flex-shrink:0;" value="北京" placeholder="城市" />
+              <input id="sandbox-custom-addr" class="text-input" value="" placeholder="如：望京 / 上海陆家嘴 / 杭州滨江" />
+            </div>
+            <div class="input-row" style="margin-bottom:0;">
+              <select id="sandbox-custom-radius" class="select-input" style="width:118px;flex-shrink:0;">
+                <option value="1500" selected>半径 1.5 km</option>
+                <option value="2000">半径 2.0 km</option>
+                <option value="3000">半径 3.0 km</option>
+              </select>
+              <button id="sandbox-custom-btn" class="btn-primary" type="button" style="padding:8px 12px;font-size:12.5px;">
+                实时评估该区域
+              </button>
+            </div>
+          </div>
+
+          <div id="sandbox-v1-card" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label"><span>时段与图层</span></div>
+          <div class="input-row">
+            <select id="sandbox-time-select" class="select-input">
+              <option value="offpeak" selected>14:00-17:00 午后错峰休整</option>
+              <option value="evening_rush">17:00-19:30 晚高峰车流拥堵</option>
+              <option value="night">19:30-24:00 晚间/夜宵潮汐</option>
+              <option value="morning">08:00-10:00 早间派件高峰</option>
+              <option value="lunch">11:00-13:30 午间送餐高峰</option>
+            </select>
+            <select id="sandbox-veh-select" class="select-input">
+              <option value="ebike" selected>外卖员视角</option>
+              <option value="tricycle">快递员视角</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#4b5563;">
+            <label><input type="checkbox" data-layer="heatmap" checked /> 需求热力</label>
+            <label><input type="checkbox" data-layer="stations" checked /> 存量驿站</label>
+            <label><input type="checkbox" data-layer="mclp" checked /> 推荐新增点</label>
+            <label><input type="checkbox" data-layer="baselineRing" checked /> 直线vs真实骑行</label>
+            <label><input type="checkbox" data-layer="swap" checked /> 换电点</label>
+            <label><input type="checkbox" data-layer="toilet" /> 公厕</label>
+            <label><input type="checkbox" data-layer="courier" /> 快递网点</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label"><span>新增设施选址模拟</span></div>
+          <select id="sandbox-facility-select" class="select-input" style="margin-bottom:10px;">
+            <option value="station_24h">24h 智能暖新微驿站</option>
+            <option value="swap_cabinet">小路智能换电柜</option>
+            <option value="tricycle_bay">快递员小路临停泊位</option>
+          </select>
+
+          <div class="slider-row">
+            <div class="slider-label"><span>拟新增数量</span><b id="val-count">4 个</b></div>
+            <input id="slider-count" type="range" min="1" max="10" value="4" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>目标骑行到达时间</span><b id="val-ride">5 分钟</b></div>
+            <input id="slider-ride" type="range" min="3" max="10" value="5" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>严管主干道规避权重</span><b id="val-arterial">70%</b></div>
+            <input id="slider-arterial" type="range" min="0" max="100" value="70" />
+          </div>
+
+          <div id="sandbox-mclp-chart" class="chart-box-sm"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label"><span>存量驿站空置风险体检</span></div>
+          <div id="station-diagnosis-list"></div>
+        </div>
+
+        <button id="open-trace-btn" class="subtle-footer-link" type="button">
+          查看高德地图接口调用记录（<span id="trace-count-inline">0</span>）
+        </button>
+      </aside>
+
+      <div class="split-right">
+        <div id="sandbox-map-kpi" class="map-kpi-bar"></div>
+        <div class="map-legend" style="max-width:225px;">
+          <div class="map-legend-title">图例说明</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#b85c52;"></span> 没啥人去的驿站（建议调整）</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#be863f;"></span> 需要改善的驿站（如夜间关门）</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#547c5d;"></span> 好用的驿站 / 建议新增点</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#a39b92;"></span> 灰虚圈：按直线画的范围</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#5b788a;"></span> 蓝实圈：实际骑车能到的范围</div>
+        </div>
+        <div id="sandbox-map" class="map-container"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 视图三：友好餐馆与五街区评估                              -->
+    <!-- ===================================================== -->
+    <section id="view-overview" class="view-panel">
+      <div class="dashboard-scroll">
+        <div class="dash-grid-2">
+          <div class="card">
+            <div class="section-label"><span>五街区补给设施密度与餐饮规模对比</span></div>
+            <div id="chart-equity" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="section-label"><span>分开跑三处 vs 200m 步行圈一站式（真实骑行距离）</span></div>
+            <div id="chart-baseline-all" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-label"><span>北京五大试点街区补给评估总表</span></div>
+          <div style="overflow-x:auto;">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>试点街区</th>
+                  <th>辖区面积</th>
+                  <th>餐饮规模</th>
+                  <th>补给设施(换电/厕/驿)</th>
+                  <th>分开跑三处</th>
+                  <th>200m 圈一站式</th>
+                  <th>少绕行节省</th>
+                </tr>
+              </thead>
+              <tbody id="overview-district-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label" style="flex-wrap:wrap;">
+            <span>错峰骑手友好餐馆推荐合作清单</span>
+            <select id="canteen-filter-select" class="select-input" style="width:200px;">
+              <option value="all">全部试点街区</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:10px 12px;background:var(--surface-soft);border:1px solid var(--border);border-radius:9px;">
+            <span style="font-size:12px;color:var(--ink-secondary);font-weight:500;">全国任意地点实时评估：</span>
+            <input id="canteen-custom-city" class="text-input" style="width:78px;" value="北京" placeholder="城市" />
+            <input id="canteen-custom-addr" class="text-input" style="flex:1;min-width:180px;" value="" placeholder="输入任意商圈/街道名（如：望京 / 上海陆家嘴 / 杭州滨江）" />
+            <select id="canteen-custom-radius" class="select-input" style="width:112px;">
+              <option value="1500" selected>半径 1.5 km</option>
+              <option value="2000">半径 2.0 km</option>
+              <option value="3000">半径 3.0 km</option>
+            </select>
+            <button id="canteen-custom-btn" class="btn-primary" type="button" style="width:auto;padding:8px 14px;font-size:12.5px;">
+              实时评估该区域餐馆
+            </button>
+          </div>
+          <p style="font-size:12.5px;color:#84796e;margin-bottom:12px;">
+            优先挑选位于外卖员与快递员午后/夜间高频驻留区、且距离现有驿站 380 米以上盲区的实惠快餐门店，通过错峰优惠套餐和饮水充电服务实现商户闲时增收与一线劳动者就餐双赢。
+          </p>
+          <div style="overflow-x:auto;">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>序号</th>
+                  <th>餐馆名称与地址</th>
+                  <th>所属街区</th>
+                  <th>驿站覆盖情况</th>
+                  <th>建议错峰时段</th>
+                  <th>预计闲时增收</th>
+                  <th>匹配度</th>
+                </tr>
+              </thead>
+              <tbody id="canteen-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 开发者/评审按需展开的接口调用日志抽屉（不占用顶部主导航） -->
+  <div id="trace-drawer" class="drawer-backdrop">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <strong style="font-size:14.5px;color:#1f2937;">高德接口调用记录</strong>
+          <div id="trace-summary" style="font-size:11.5px;color:#6b7280;margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="export-trace-btn" class="btn-outline" type="button">导出 JSON</button>
+          <button id="close-trace-btn" class="btn-outline" type="button">关闭</button>
+        </div>
+      </div>
+      <div id="trace-list" class="drawer-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

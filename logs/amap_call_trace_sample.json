@@ -1,0 +1,1363 @@
+{
+  "generated_at": "2026-12-14T10:26:14.700598+00:00",
+  "masked_key": "a150****a0fe",
+  "total_calls": 81,
+  "success_calls": 81,
+  "logs": [
+    {
+      "timestamp": "2026-12-14T10:23:48.206924+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "建外街道-采集swap类设施POI",
+      "params": {
+        "location": "116.453500,39.908200",
+        "keywords": "换电柜|换电站|铁塔换电|小哈换电|电动自行车充电",
+        "radius": "1600",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 7,
+      "latency_ms": 1270.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:23:50.777450+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "建外街道-采集toilet类设施POI",
+      "params": {
+        "location": "116.453500,39.908200",
+        "keywords": "公共厕所",
+        "radius": "1600",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "200300",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 2249.3,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:23:52.754469+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "建外街道-采集station类设施POI",
+      "params": {
+        "location": "116.453500,39.908200",
+        "keywords": "工会驿站|党群服务中心|暖新驿站|社区服务中心",
+        "radius": "1600",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1655.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:23:54.750445+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "建外街道-采集food类设施POI",
+      "params": {
+        "location": "116.453500,39.908200",
+        "keywords": "快餐|面馆|拉面|包子|便利蜂|罗森|永和大王|饺子",
+        "radius": "1600",
+        "offset": "25",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "050300|050100|060200",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 25,
+      "latency_ms": 1675.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:23:58.628254+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "建外街道-采集courier类设施POI",
+      "params": {
+        "location": "116.453500,39.908200",
+        "keywords": "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递",
+        "radius": "1600",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 3556.0,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:01.819163+00:00",
+      "endpoint": "/v3/weather/weatherInfo",
+      "note": "建外街道-实时天气查询",
+      "params": {
+        "city": "110105",
+        "extensions": "base",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 2871.1,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:04.262056+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-驿站骑行可达性核验:双井社区卫生服务中心",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.447275,39.899340",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 2121.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:05.678580+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-驿站骑行可达性核验:建外街道党群服务中心(中站)",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.452945,39.904628",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1095.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:07.457008+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-驿站骑行可达性核验:建外街道党群服务中心(北站)",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.451937,39.912335",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1457.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:08.700529+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-驿站骑行可达性核验:北京市朝阳区双井社区卫生服务中心-预防接种门诊",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.447163,39.899423",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 922.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:10.096152+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-驿站骑行可达性核验:双井街道光华社区党群服务中心",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.451310,39.898702",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1073.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:11.344337+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-驿站骑行可达性核验:建外街道永安里社区党群服务中心",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.446625,39.905475",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 927.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:12.475246+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-微聚落一站式骑行路径实测",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.449075,39.910325",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 809.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:13.732886+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-Baseline单点串行第1段",
+      "params": {
+        "origin": "116.453500,39.908200",
+        "destination": "116.449075,39.910325",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 936.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:15.116968+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-Baseline单点串行第2段",
+      "params": {
+        "origin": "116.449075,39.910325",
+        "destination": "116.455457,39.908985",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1063.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:18.160146+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "建外街道-Baseline单点串行第3段",
+      "params": {
+        "origin": "116.455457,39.908985",
+        "destination": "116.452809,39.906259",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 2722.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:20.549257+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "中关村街道-采集swap类设施POI",
+      "params": {
+        "location": "116.325800,39.976500",
+        "keywords": "换电柜|换电站|铁塔换电|小哈换电|电动自行车充电",
+        "radius": "1800",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 11,
+      "latency_ms": 2067.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:21.994360+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "中关村街道-采集toilet类设施POI",
+      "params": {
+        "location": "116.325800,39.976500",
+        "keywords": "公共厕所",
+        "radius": "1800",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "200300",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 1125.3,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:24.111316+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "中关村街道-采集station类设施POI",
+      "params": {
+        "location": "116.325800,39.976500",
+        "keywords": "工会驿站|党群服务中心|暖新驿站|社区服务中心",
+        "radius": "1800",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1795.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:25.955090+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "中关村街道-采集food类设施POI",
+      "params": {
+        "location": "116.325800,39.976500",
+        "keywords": "快餐|面馆|拉面|包子|便利蜂|罗森|永和大王|饺子",
+        "radius": "1800",
+        "offset": "25",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "050300|050100|060200",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 25,
+      "latency_ms": 1522.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:27.744553+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "中关村街道-采集courier类设施POI",
+      "params": {
+        "location": "116.325800,39.976500",
+        "keywords": "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递",
+        "radius": "1800",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1469.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:29.162141+00:00",
+      "endpoint": "/v3/weather/weatherInfo",
+      "note": "中关村街道-实时天气查询",
+      "params": {
+        "city": "110108",
+        "extensions": "base",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1096.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:30.576540+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-驿站骑行可达性核验:海淀区社区服务中心",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.325108,39.971185",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1094.1,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:31.949013+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-驿站骑行可达性核验:中关村社区卫生服务中心",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.324618,39.969915",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1051.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:33.395011+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-驿站骑行可达性核验:中关村街道科育社区党群服务中心",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.319642,39.981305",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1125.1,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:34.820513+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-驿站骑行可达性核验:知春里社区党群服务中心",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.323769,39.975416",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1104.0,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:36.402776+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-驿站骑行可达性核验:海淀区中关村街道科星社区党群服务中心",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.325705,39.977976",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1261.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:37.816576+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-驿站骑行可达性核验:中关村街道航天社区党群服务中心",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.330875,39.980825",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1092.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:39.435137+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-微聚落一站式骑行路径实测",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.321846,39.976651",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1297.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:41.425749+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-Baseline单点串行第1段",
+      "params": {
+        "origin": "116.325800,39.976500",
+        "destination": "116.338010,39.977923",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1670.3,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:50.287763+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-Baseline单点串行第2段",
+      "params": {
+        "origin": "116.338010,39.977923",
+        "destination": "116.321566,39.973976",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 8541.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:51.538276+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "中关村街道-Baseline单点串行第3段",
+      "params": {
+        "origin": "116.321566,39.973976",
+        "destination": "116.324889,39.978659",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 929.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:52.873286+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北新桥街道-采集swap类设施POI",
+      "params": {
+        "location": "116.422200,39.941200",
+        "keywords": "换电柜|换电站|铁塔换电|小哈换电|电动自行车充电",
+        "radius": "1400",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 5,
+      "latency_ms": 1014.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:54.616863+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北新桥街道-补充采集两轮充电设施POI",
+      "params": {
+        "location": "116.422200,39.941200",
+        "keywords": "电动车充电|充电棚|充电站",
+        "radius": "1400",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 1422.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:56.367832+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北新桥街道-采集toilet类设施POI",
+      "params": {
+        "location": "116.422200,39.941200",
+        "keywords": "公共厕所",
+        "radius": "1400",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "200300",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 1430.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:24:58.465591+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北新桥街道-采集station类设施POI",
+      "params": {
+        "location": "116.422200,39.941200",
+        "keywords": "工会驿站|党群服务中心|暖新驿站|社区服务中心",
+        "radius": "1400",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1776.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:00.900468+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北新桥街道-采集food类设施POI",
+      "params": {
+        "location": "116.422200,39.941200",
+        "keywords": "快餐|面馆|拉面|包子|便利蜂|罗森|永和大王|饺子",
+        "radius": "1400",
+        "offset": "25",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "050300|050100|060200",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 25,
+      "latency_ms": 2115.0,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:02.447485+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北新桥街道-采集courier类设施POI",
+      "params": {
+        "location": "116.422200,39.941200",
+        "keywords": "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递",
+        "radius": "1400",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 6,
+      "latency_ms": 1225.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:04.696371+00:00",
+      "endpoint": "/v3/weather/weatherInfo",
+      "note": "北新桥街道-实时天气查询",
+      "params": {
+        "city": "110101",
+        "extensions": "base",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1929.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:06.100946+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-驿站骑行可达性核验:东城区社区服务中心",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.423328,39.936636",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1084.0,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:07.349547+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-驿站骑行可达性核验:工会驿站(中国工商银行北京海运仓支行)",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.432525,39.939125",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 927.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:08.479488+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-驿站骑行可达性核验:党群服务中心",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.412103,39.940608",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 810.0,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:09.731731+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-驿站骑行可达性核验:北新桥街道党群服务中心",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.419463,39.938333",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 931.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:11.544334+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-驿站骑行可达性核验:工会户外劳动者爱心驿站(人美文创)",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.417806,39.938752",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1491.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:13.978036+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-驿站骑行可达性核验:国子监社区服务站",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.415703,39.946476",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 2113.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:15.228344+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-微聚落一站式骑行路径实测",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.421141,39.940872",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 928.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:16.612615+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-Baseline单点串行第1段",
+      "params": {
+        "origin": "116.422200,39.941200",
+        "destination": "116.421141,39.940872",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1063.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:18.006675+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-Baseline单点串行第2段",
+      "params": {
+        "origin": "116.421141,39.940872",
+        "destination": "116.423752,39.940125",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1073.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:19.410297+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北新桥街道-Baseline单点串行第3段",
+      "params": {
+        "origin": "116.423752,39.940125",
+        "destination": "116.420025,39.940825",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1082.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:21.473077+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "广安门外街道-采集swap类设施POI",
+      "params": {
+        "location": "116.338500,39.888600",
+        "keywords": "换电柜|换电站|铁塔换电|小哈换电|电动自行车充电",
+        "radius": "1800",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 11,
+      "latency_ms": 1742.3,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:23.011426+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "广安门外街道-采集toilet类设施POI",
+      "params": {
+        "location": "116.338500,39.888600",
+        "keywords": "公共厕所",
+        "radius": "1800",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "200300",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 1217.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:24.832134+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "广安门外街道-采集station类设施POI",
+      "params": {
+        "location": "116.338500,39.888600",
+        "keywords": "工会驿站|党群服务中心|暖新驿站|社区服务中心",
+        "radius": "1800",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1500.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:26.494757+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "广安门外街道-采集food类设施POI",
+      "params": {
+        "location": "116.338500,39.888600",
+        "keywords": "快餐|面馆|拉面|包子|便利蜂|罗森|永和大王|饺子",
+        "radius": "1800",
+        "offset": "25",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "050300|050100|060200",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 25,
+      "latency_ms": 1341.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:28.482089+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "广安门外街道-采集courier类设施POI",
+      "params": {
+        "location": "116.338500,39.888600",
+        "keywords": "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递",
+        "radius": "1800",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1667.3,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:29.809049+00:00",
+      "endpoint": "/v3/weather/weatherInfo",
+      "note": "广安门外街道-实时天气查询",
+      "params": {
+        "city": "110102",
+        "extensions": "base",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1004.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:31.240179+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-驿站骑行可达性核验:北京市西城区广外社区卫生服务中心",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.342497,39.880738",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1111.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:35.646243+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-驿站骑行可达性核验:红星社区党群服务中心",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.339475,39.886425",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 4085.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:36.908034+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-驿站骑行可达性核验:工会暖心驿站",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.337617,39.895507",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 940.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:38.721283+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-驿站骑行可达性核验:工会暖心驿站",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.341102,39.888947",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1492.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:39.986483+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-驿站骑行可达性核验:工会暖心驿站(马连道店)",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.331307,39.884402",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 944.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:41.762099+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-驿站骑行可达性核验:广外街道荣丰南社区党群服务中心",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.336935,39.895073",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1454.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:43.023767+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-微聚落一站式骑行路径实测",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.337427,39.889471",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 940.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:44.418799+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-Baseline单点串行第1段",
+      "params": {
+        "origin": "116.338500,39.888600",
+        "destination": "116.340825,39.873875",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1074.7,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:46.205858+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-Baseline单点串行第2段",
+      "params": {
+        "origin": "116.340825,39.873875",
+        "destination": "116.336687,39.890451",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1466.3,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:47.482727+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "广安门外街道-Baseline单点串行第3段",
+      "params": {
+        "origin": "116.336687,39.890451",
+        "destination": "116.339625,39.887125",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 955.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:49.822287+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北七家镇-采集swap类设施POI",
+      "params": {
+        "location": "116.431000,40.101500",
+        "keywords": "换电柜|换电站|铁塔换电|小哈换电|电动自行车充电",
+        "radius": "3200",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 2018.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:51.582162+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北七家镇-采集toilet类设施POI",
+      "params": {
+        "location": "116.431000,40.101500",
+        "keywords": "公共厕所",
+        "radius": "3200",
+        "offset": "20",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "200300",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 20,
+      "latency_ms": 1439.6,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:53.576705+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北七家镇-采集station类设施POI",
+      "params": {
+        "location": "116.431000,40.101500",
+        "keywords": "工会驿站|党群服务中心|暖新驿站|社区服务中心",
+        "radius": "3200",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1673.1,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:57.796739+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北七家镇-采集food类设施POI",
+      "params": {
+        "location": "116.431000,40.101500",
+        "keywords": "快餐|面馆|拉面|包子|便利蜂|罗森|永和大王|饺子",
+        "radius": "3200",
+        "offset": "25",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "types": "050300|050100|060200",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 25,
+      "latency_ms": 3898.9,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:25:59.590200+00:00",
+      "endpoint": "/v3/place/around",
+      "note": "北七家镇-采集courier类设施POI",
+      "params": {
+        "location": "116.431000,40.101500",
+        "keywords": "顺丰|菜鸟驿站|京东快递|中通快递|圆通快递",
+        "radius": "3200",
+        "offset": "15",
+        "page": "1",
+        "extensions": "all",
+        "sortrule": "distance",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 15,
+      "latency_ms": 1471.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:00.854354+00:00",
+      "endpoint": "/v3/weather/weatherInfo",
+      "note": "北七家镇-实时天气查询",
+      "params": {
+        "city": "110114",
+        "extensions": "base",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 943.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:02.108068+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-驿站骑行可达性核验:工会驿站",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.424727,40.074803",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 933.5,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:03.368792+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-驿站骑行可达性核验:东盛社区党群服务中心",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.423188,40.099301",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 939.4,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:04.502558+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-驿站骑行可达性核验:工会暖心驿站",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.431751,40.079809",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 814.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:05.754320+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-驿站骑行可达性核验:工会暖心驿站",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.419107,40.104251",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 930.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:06.906159+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-驿站骑行可达性核验:工会暖心驿站(我爱我家北三南门店)",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.412963,40.083465",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 830.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:08.022277+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-驿站骑行可达性核验:工会暖心驿站(中国农业银行北京北七家支行)",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.422775,40.117625",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 796.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:10.277595+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-微聚落一站式骑行路径实测",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.425975,40.109725",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1933.1,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:11.666186+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-Baseline单点串行第1段",
+      "params": {
+        "origin": "116.431000,40.101500",
+        "destination": "116.406425,40.080225",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1068.2,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:12.931764+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-Baseline单点串行第2段",
+      "params": {
+        "origin": "116.406425,40.080225",
+        "destination": "116.414629,40.117040",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 944.8,
+      "error": ""
+    },
+    {
+      "timestamp": "2026-12-14T10:26:14.339263+00:00",
+      "endpoint": "/v4/direction/bicycling",
+      "note": "北七家镇-Baseline单点串行第3段",
+      "params": {
+        "origin": "116.414629,40.117040",
+        "destination": "116.431436,40.102356",
+        "key": "a150****a0fe"
+      },
+      "http_status": 200,
+      "ok": true,
+      "returned_items": 1,
+      "latency_ms": 1087.1,
+      "error": ""
+    }
+  ]
+}
