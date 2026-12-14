@@ -403,11 +403,72 @@ export default async function handler(req, res) {
 
   await Promise.all(
     top3.map(async (c, idx) => {
-      const [r1, r2] = await Promise.all([
+      const needFoodSup = (c.foods || []).length < 3;
+      const [r1, r2, fdRes] = await Promise.all([
         bicyclingRoute(lng, lat, c.anchor.lng, c.anchor.lat, apiKey, traces, `Top${idx + 1}真实骑行校验`, vehicle),
         destLoc && directAb ? bicyclingRoute(c.anchor.lng, c.anchor.lat, destLoc.lng, destLoc.lat, apiKey, traces, `Top${idx + 1}前往下一站骑行规划`, vehicle) : Promise.resolve(null),
+        needFoodSup
+          ? amapGet(
+              "/v3/place/around",
+              {
+                location: `${c.anchor.lng.toFixed(6)},${c.anchor.lat.toFixed(6)}`,
+                keywords: "快餐|面|饭|包子|饺子|拉面|米线|小吃|便当|永和大王|和合谷|南城香|沙县|便利蜂|罗森",
+                types: "050300|050100",
+                radius: "650",
+                offset: "15",
+                page: "1",
+                extensions: "all",
+                sortrule: "distance",
+              },
+              apiKey,
+              traces,
+              `Top${idx + 1}补充200m步行圈实惠快餐`
+            )
+          : Promise.resolve(null),
       ]);
       c.route = r1;
+      if (fdRes && fdRes.ok && Array.isArray(fdRes.data?.pois)) {
+        const seenIds = new Set((c.foods || []).map((f) => f.id));
+        const merged = [...(c.foods || [])];
+        for (const p of fdRes.data.pois) {
+          const [px, py] = String(p.location || "").split(",").map(Number);
+          if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+          const pid = String(p.id || `food_${px}_${py}`);
+          if (seenIds.has(pid)) continue;
+          const costRaw = p.biz_ext && !Array.isArray(p.biz_ext.cost) ? Number(p.biz_ext.cost) : NaN;
+          const avgCost = Number.isFinite(costRaw) && costRaw > 0 ? Math.round(costRaw) : null;
+          if (avgCost !== null && avgCost > 40) continue;
+          const nm = String(p.name || "").trim();
+          const addr = Array.isArray(p.address) ? "" : String(p.address || "");
+          const [roadTier, ebP, triP] = classifyRoadParking(addr, nm);
+          merged.push({
+            id: pid,
+            name: nm,
+            category: "food",
+            address: addr || "见地图定位",
+            lng: Number(px.toFixed(6)),
+            lat: Number(py.toFixed(6)),
+            road_tier: roadTier,
+            ebike_parking_score: ebP,
+            tricycle_parking_score: triP,
+            open_24h: false,
+            open_night: true,
+            avg_cost: avgCost,
+            rider_offer: detectRiderOffer(nm),
+            walk_from_anchor_m: Math.round(haversineM(c.anchor.lng, c.anchor.lat, px, py)),
+          });
+          seenIds.add(pid);
+        }
+        merged.sort((x, y) => {
+          const xb = x.walk_from_anchor_m <= 200 ? 0 : x.walk_from_anchor_m <= 350 ? 1 : 2;
+          const yb = y.walk_from_anchor_m <= 200 ? 0 : y.walk_from_anchor_m <= 350 ? 1 : 2;
+          if (xb !== yb) return xb - yb;
+          const xo = x.rider_offer ? 0 : 1;
+          const yo = y.rider_offer ? 0 : 1;
+          return xo !== yo ? xo - yo : x.walk_from_anchor_m - y.walk_from_anchor_m;
+        });
+        c.foods = merged.slice(0, 4);
+      }
       c.total_time_min = Number((r1.ride_duration_min + c.internal_walk_m / 75).toFixed(1));
       if (r2 && directAb) {
         c.route_to_dest = r2;
