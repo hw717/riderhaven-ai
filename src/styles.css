@@ -978,10 +978,29 @@ textarea.text-input {
   padding: 0 3px;
 }
 
-.voice-transcript {
-  font-size: 13px;
+.voice-live-input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--ink);
-  line-height: 1.5;
+  background: #fff;
+  font-family: inherit;
+  resize: none;
+  margin-bottom: 5px;
+  outline: none;
+}
+
+.voice-live-input:focus {
+  border-color: var(--primary);
+}
+
+.voice-transcript {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
   word-break: break-word;
 }
 

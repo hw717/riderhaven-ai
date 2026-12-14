@@ -378,7 +378,7 @@ function bindGlobalEvents() {
   initVoicePlugin();
 }
 
-let activeSpeechRec = null;
+let sharedSpeechRec = null; // 复用单一识别实例，避免 iOS Safari / Android Chrome 多次 new 实例导致第二次收不到音
 let voiceListening = false;
 let voiceSessionSeq = 0; // 会话序号守卫：跨 iOS / Android / 桌面浏览器彻底屏蔽残留异步回调
 let voiceSilenceTimer = null;
@@ -409,53 +409,88 @@ function speakChinese(text) {
   } catch (_) {}
 }
 
+function renderVoiceReadyButtons() {
+  const bar = $("voice-action-bar");
+  if (!bar) return;
+  bar.classList.add("open");
+  bar.innerHTML = `
+    <button id="btn-voice-submit-now" class="voice-act-btn primary" type="button">说完了，立刻帮我搜</button>
+    <button id="btn-voice-discard" class="voice-act-btn" type="button">清空重说</button>
+  `;
+  $("btn-voice-submit-now")?.addEventListener("click", () => {
+    const val = ($("voice-live-input")?.value || "").trim();
+    clearVoiceTimers();
+    cancelVoiceRecognition();
+    if (val) {
+      applyVoiceCommandAndPlan(val);
+    } else {
+      $("voice-status-text").textContent = "还没识别到内容";
+      $("voice-transcript").textContent = "可再点右下角按钮说话，或直接点上方输入框用手机键盘 🎤 听写后再点搜索。";
+      $("voice-live-input")?.focus();
+    }
+  });
+  $("btn-voice-discard")?.addEventListener("click", () => {
+    cancelVoiceRecognition();
+    const inp = $("voice-live-input");
+    if (inp) inp.value = "";
+    $("voice-status-text").textContent = "已清空，点右下角按钮重新说";
+    $("voice-transcript").textContent = "也可以直接点上方框用手机键盘 🎤 语音听写";
+  });
+}
+
 function initVoicePlugin() {
   const fab = $("btn-voice-fab");
   const bubble = $("voice-bubble");
   const closeBtn = $("btn-voice-close");
+  const liveInput = $("voice-live-input");
   if (!fab || !bubble) return;
 
-  // 跨端统一策略（覆盖 iOS Safari、Android Chrome/Edge 与桌面浏览器）：
-  // 默认不自动调用 speechSynthesis 抢占系统音频焦点，避免打断第二次语音录音；
-  // 结果气泡内常驻“🔊 朗读结果”按钮按需点播，用户也可手动勾选“搜完自动语音播报”。
+  liveInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      const val = liveInput.value.trim();
+      if (val) {
+        cancelVoiceRecognition();
+        applyVoiceCommandAndPlan(val);
+      }
+    }
+  });
 
   closeBtn?.addEventListener("click", () => {
     cancelVoiceRecognition();
     stopVoiceSpeak();
     clearVoiceTimers();
-    const bar = $("voice-action-bar");
-    if (bar) {
-      bar.innerHTML = "";
-      bar.classList.remove("open");
-    }
     bubble.classList.remove("open");
   });
 
   fab.addEventListener("click", () => {
-    if (voiceListening && activeSpeechRec) {
-      // 用户主动点击红色按钮：平滑停止当前录音，确保下次一键即可重录
+    if (voiceListening && sharedSpeechRec) {
+      const existing = ($("voice-live-input")?.value || "").trim();
       cancelVoiceRecognition();
-      $("voice-status-text").textContent = "已停止录音，再按一下即可重新说";
+      if (existing) {
+        applyVoiceCommandAndPlan(existing);
+      } else {
+        $("voice-status-text").textContent = "已停止录音，再点一下可重新说";
+        renderVoiceReadyButtons();
+      }
       return;
     }
+
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     bubble.classList.add("open");
     stopVoiceSpeak();
     clearVoiceTimers();
-    const bar = $("voice-action-bar");
-    if (bar) {
-      bar.innerHTML = "";
-      bar.classList.remove("open");
-    }
+    if (liveInput) liveInput.value = "";
+    renderVoiceReadyButtons();
 
     if (!SpeechRec) {
       $("voice-status-text").textContent = "当前浏览器暂不支持网页直录";
-      $("voice-transcript").textContent = "请用手机自带 Safari / Chrome 打开本页，或直接点输入框调起系统键盘上的 🎤 语音听写。";
+      $("voice-transcript").textContent = "请直接点上方输入框，使用手机输入法自带 🎤 语音听写，再点“说完了，立刻帮我搜”。";
+      liveInput?.focus();
       return;
     }
 
-    // 关键：iOS Safari 要求 rec.start() 必须在用户点击的同一同步调用栈里执行（不可包进 setTimeout）
-    cancelVoiceRecognition();
+    // 关键：复用单一 SpeechRec 实例，并在用户点击同步调用栈内直接 start()
     const sid = ++voiceSessionSeq;
     startVoiceSessionSync(SpeechRec, sid);
   });
@@ -464,53 +499,35 @@ function initVoicePlugin() {
 function startVoiceSessionSync(SpeechRec, sid) {
   if (sid !== voiceSessionSeq) return;
   const fab = $("btn-voice-fab");
-  const bar = $("voice-action-bar");
+  const liveInput = $("voice-live-input");
   try {
-    const rec = new SpeechRec();
-    activeSpeechRec = rec;
-    rec.lang = "zh-CN";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-
+    if (!sharedSpeechRec) {
+      sharedSpeechRec = new SpeechRec();
+      sharedSpeechRec.lang = "zh-CN";
+      sharedSpeechRec.interimResults = true;
+      sharedSpeechRec.continuous = false;
+      sharedSpeechRec.maxAlternatives = 1;
+    }
+    const rec = sharedSpeechRec;
     let latestText = "";
     let submitted = false;
 
     const triggerSubmitOnce = () => {
-      if (submitted || !latestText || sid !== voiceSessionSeq) return;
+      const finalTxt = (latestText || liveInput?.value || "").trim();
+      if (submitted || !finalTxt || sid !== voiceSessionSeq) return;
       submitted = true;
       clearVoiceTimers();
-      applyVoiceCommandAndPlan(latestText);
+      applyVoiceCommandAndPlan(finalTxt);
     };
 
     rec.onstart = () => {
       if (sid !== voiceSessionSeq) return;
       voiceListening = true;
       fab.classList.add("listening");
-      $("voice-fab-label").textContent = "正在听...点此取消";
-      $("voice-status-text").textContent = "🎤 请直接说（说完停顿 1 秒自动搜）";
-      $("voice-transcript").textContent = "比如：“我在北大南门，之后要去北大附中，顺路换电吃饭”";
-      if (bar) {
-        bar.classList.add("open");
-        bar.innerHTML = `
-          <button id="btn-voice-submit-now" class="voice-act-btn primary" type="button">说完了，立刻帮我搜</button>
-          <button id="btn-voice-discard" class="voice-act-btn" type="button">取消重说</button>
-        `;
-        $("btn-voice-submit-now")?.addEventListener("click", () => {
-          clearVoiceTimers();
-          try { rec.stop(); } catch (_) {}
-          if (latestText) triggerSubmitOnce();
-        });
-        $("btn-voice-discard")?.addEventListener("click", () => {
-          latestText = "";
-          submitted = true;
-          cancelVoiceRecognition();
-          $("voice-status-text").textContent = "已取消刚才那句，点下方按钮重新说";
-          $("voice-transcript").textContent = "准备就绪，随时可以再按「🎤 语音说需求」";
-          bar.innerHTML = "";
-          bar.classList.remove("open");
-        });
-      }
+      $("voice-fab-label").textContent = "正在听...点此结束";
+      $("voice-status-text").textContent = "🎤 正在听您说（说完停顿 1 秒自动搜）";
+      $("voice-transcript").textContent = "如第二次没收到音，可直接点上方框用手机键盘 🎤 听写";
+      renderVoiceReadyButtons();
     };
 
     rec.onresult = (ev) => {
@@ -530,82 +547,73 @@ function startVoiceSessionSync(SpeechRec, sid) {
       }
       latestText = txt.trim();
       if (latestText) {
-        $("voice-transcript").textContent = `“${latestText}”`;
-        // 静音自动触发：说完停顿约 1.35 秒自动结束录音并立即搜索，无需手动点按钮
+        if (liveInput) liveInput.value = latestText;
+        $("voice-transcript").textContent = "已识别到内容，停顿 1 秒自动帮您搜索";
         if (voiceSilenceTimer) clearTimeout(voiceSilenceTimer);
         voiceSilenceTimer = setTimeout(() => {
-          try { rec.stop(); } catch (_) {}
+          // 仅在尚未自然结束时调用 stop()，避免过早打断导致底层会话异常
+          if (voiceListening) {
+            try { rec.stop(); } catch (_) {}
+          }
           triggerSubmitOnce();
-        }, isFinal ? 450 : 1350);
+        }, isFinal ? 500 : 1400);
       }
     };
 
     rec.onerror = (ev) => {
       if (sid !== voiceSessionSeq) return;
       clearVoiceTimers();
-      detachSpeechRec(rec);
       voiceListening = false;
-      if (activeSpeechRec === rec) activeSpeechRec = null;
       fab.classList.remove("listening");
       $("voice-fab-label").textContent = "语音说需求";
       if (latestText) {
         triggerSubmitOnce();
         return;
       }
+      // 出现底层引擎异常时清空旧实例，确保下一次点击全新创建
+      sharedSpeechRec = null;
       const msgMap = {
-        "not-allowed": "未获得麦克风权限，请在浏览器地址栏允许使用麦克风后重试。",
-        "no-speech": "刚才没有听到声音，请靠近手机再按一下「语音说需求」。",
-        aborted: "麦克风刚才正在切换，请再点一下「语音说需求」即可开始。",
-        network: "语音识别服务暂不可用，建议直接点输入框用手机键盘 🎤 语音输入。",
+        "not-allowed": "未获得麦克风权限，请在浏览器地址栏允许麦克风，或直接点上方框用键盘 🎤 语音听写。",
+        "no-speech": "刚才没有收到声音，可再点按钮重说，或点上方框用手机键盘 🎤 听写。",
+        aborted: "麦克风刚才正在切换，请再点一下按钮，或直接点上方框用手机键盘 🎤 听写。",
+        network: "浏览器语音服务暂不可用，请直接点上方框用手机键盘 🎤 听写后点搜索。",
       };
-      $("voice-status-text").textContent = "请再点一下重新说";
-      $("voice-transcript").textContent = msgMap[ev.error] || `语音识别中断（${ev.error}），请再点一下「语音说需求」。`;
-      if (bar) {
-        bar.innerHTML = "";
-        bar.classList.remove("open");
-      }
+      $("voice-status-text").textContent = "语音暂未收到内容";
+      $("voice-transcript").textContent = msgMap[ev.error] || `语音识别中断（${ev.error}），请重试或点上方框用键盘 🎤 听写。`;
+      renderVoiceReadyButtons();
     };
 
     rec.onend = () => {
       if (sid !== voiceSessionSeq) return;
-      detachSpeechRec(rec);
       voiceListening = false;
-      if (activeSpeechRec === rec) activeSpeechRec = null;
       fab.classList.remove("listening");
       $("voice-fab-label").textContent = "语音说需求";
-      triggerSubmitOnce();
+      if (latestText) {
+        triggerSubmitOnce();
+      }
     };
 
     rec.start();
   } catch (err) {
     if (sid !== voiceSessionSeq) return;
+    // 若捕获 InvalidStateError（旧会话尚未彻底收尾），重置实例并友好提示，绝不卡死
+    try { sharedSpeechRec?.stop(); } catch (_) {}
+    sharedSpeechRec = null;
     voiceListening = false;
-    activeSpeechRec = null;
     fab.classList.remove("listening");
     $("voice-fab-label").textContent = "语音说需求";
-    $("voice-status-text").textContent = "请再点一下启动麦克风";
-    $("voice-transcript").textContent = "若仍无法开启，请确认在 Safari/Chrome 中允许了麦克风权限，或用键盘自带 🎤 语音输入。";
+    $("voice-status-text").textContent = "麦克风刚收尾，请再点一下";
+    $("voice-transcript").textContent = "也可以直接点上方输入框用手机键盘自带 🎤 语音听写，再点“说完了，立刻帮我搜”。";
+    renderVoiceReadyButtons();
   }
-}
-
-function detachSpeechRec(rec) {
-  if (!rec) return;
-  rec.onstart = null;
-  rec.onresult = null;
-  rec.onerror = null;
-  rec.onend = null;
 }
 
 function cancelVoiceRecognition() {
   voiceSessionSeq += 1;
   clearVoiceTimers();
-  if (activeSpeechRec) {
-    const oldRec = activeSpeechRec;
-    activeSpeechRec = null;
-    // 用 stop() 替代 abort()：iOS WebKit 调用 abort() 容易锁死底层语音服务导致二次录音收不到声音；
-    // 旧实例的回调已由 voiceSessionSeq 序号守卫屏蔽，让其自然触发 onend 释放麦克风。
+  if (sharedSpeechRec && voiceListening) {
     try {
-      oldRec.stop();
+      sharedSpeechRec.stop();
     } catch (_) {}
   }
   voiceListening = false;
