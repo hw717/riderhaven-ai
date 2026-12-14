@@ -376,6 +376,7 @@ function bindGlobalEvents() {
 
 let activeSpeechRec = null;
 let voiceListening = false;
+let voiceSessionSeq = 0; // 会话序号守卫：彻底屏蔽上一次录音残留的异步 onerror/onend 回调
 
 function initVoicePlugin() {
   const fab = $("btn-voice-fab");
@@ -384,13 +385,18 @@ function initVoicePlugin() {
   if (!fab || !bubble) return;
 
   closeBtn?.addEventListener("click", () => {
-    stopVoiceRecognition();
+    cancelVoiceRecognition();
     bubble.classList.remove("open");
   });
 
   fab.addEventListener("click", () => {
-    if (voiceListening) {
-      stopVoiceRecognition();
+    if (voiceListening && activeSpeechRec) {
+      // 用户主动点击“点此结束”：优雅收尾并提交已说内容，不丢弃识别结果
+      try {
+        activeSpeechRec.stop();
+      } catch (_) {
+        cancelVoiceRecognition();
+      }
       return;
     }
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -402,72 +408,121 @@ function initVoicePlugin() {
       return;
     }
 
-    try {
-      const rec = new SpeechRec();
-      activeSpeechRec = rec;
-      rec.lang = "zh-CN";
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.maxAlternatives = 1;
-
-      let latestText = "";
-
-      rec.onstart = () => {
-        voiceListening = true;
-        fab.classList.add("listening");
-        $("voice-fab-label").textContent = "正在听...点此结束";
-        $("voice-status-text").textContent = "🎤 正在听您说（说完自动规划）";
-        $("voice-transcript").textContent = "比如：“我在北大西门，天冷想找地方歇脚喝热水”";
-      };
-
-      rec.onresult = (ev) => {
-        let txt = "";
-        for (let i = 0; i < ev.results.length; i++) {
-          txt += ev.results[i][0]?.transcript || "";
-        }
-        latestText = txt.trim();
-        if (latestText) {
-          $("voice-transcript").textContent = `“${latestText}”`;
-        }
-      };
-
-      rec.onerror = (ev) => {
-        const msgMap = {
-          "not-allowed": "未获得麦克风权限，请在浏览器地址栏允许使用麦克风后重试。",
-          "no-speech": "刚才没有听到声音，请靠近手机再按一下重新说。",
-          network: "语音识别服务暂不可用，建议直接点输入框用手机键盘 🎤 语音输入。",
-        };
-        $("voice-status-text").textContent = "语音未完成";
-        $("voice-transcript").textContent = msgMap[ev.error] || `语音识别中断（${ev.error}），请重试或使用键盘语音输入。`;
-      };
-
-      rec.onend = () => {
-        voiceListening = false;
-        activeSpeechRec = null;
-        fab.classList.remove("listening");
-        $("voice-fab-label").textContent = "语音说需求";
-        if (latestText) {
-          applyVoiceCommandAndPlan(latestText);
-        }
-      };
-
-      rec.start();
-    } catch (err) {
-      voiceListening = false;
-      fab.classList.remove("listening");
-      $("voice-fab-label").textContent = "语音说需求";
-      $("voice-status-text").textContent = "无法启动麦克风";
-      $("voice-transcript").textContent = "请确认使用 HTTPS 链接并允许麦克风权限，或用手机输入法自带语音键输入。";
+    // 每次重新开始前，先彻底解绑并释放旧实例，避免第二次点击触发 aborted 冲突
+    const hadPrev = Boolean(activeSpeechRec);
+    cancelVoiceRecognition();
+    const sid = ++voiceSessionSeq;
+    if (hadPrev) {
+      $("voice-status-text").textContent = "正在重新准备麦克风...";
+      setTimeout(() => startVoiceSession(SpeechRec, sid, 0), 220);
+    } else {
+      startVoiceSession(SpeechRec, sid, 0);
     }
   });
 }
 
-function stopVoiceRecognition() {
-  if (activeSpeechRec) {
-    try {
-      activeSpeechRec.stop();
-    } catch (_) {}
+function startVoiceSession(SpeechRec, sid, retryCount) {
+  if (sid !== voiceSessionSeq) return;
+  const fab = $("btn-voice-fab");
+  try {
+    const rec = new SpeechRec();
+    activeSpeechRec = rec;
+    rec.lang = "zh-CN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    let latestText = "";
+    let autoRetrying = false;
+
+    rec.onstart = () => {
+      if (sid !== voiceSessionSeq) return;
+      voiceListening = true;
+      fab.classList.add("listening");
+      $("voice-fab-label").textContent = "正在听...点此结束";
+      $("voice-status-text").textContent = "🎤 正在听您说（说完自动规划）";
+      $("voice-transcript").textContent = "比如：“我在北大西门，天冷想找地方歇脚喝热水”";
+    };
+
+    rec.onresult = (ev) => {
+      if (sid !== voiceSessionSeq) return;
+      let txt = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        txt += ev.results[i][0]?.transcript || "";
+      }
+      latestText = txt.trim();
+      if (latestText) {
+        $("voice-transcript").textContent = `“${latestText}”`;
+      }
+    };
+
+    rec.onerror = (ev) => {
+      if (sid !== voiceSessionSeq) return;
+      // iOS Safari 连续第二次点按时，麦克风尚未完全释放常瞬发 aborted / audio-capture：静默等 280ms 自动重试一次
+      if ((ev.error === "aborted" || ev.error === "audio-capture") && retryCount < 1 && !latestText) {
+        autoRetrying = true;
+        detachSpeechRec(rec);
+        activeSpeechRec = null;
+        voiceListening = false;
+        $("voice-status-text").textContent = "麦克风重连中，请稍候...";
+        setTimeout(() => startVoiceSession(SpeechRec, sid, retryCount + 1), 280);
+        return;
+      }
+      const msgMap = {
+        "not-allowed": "未获得麦克风权限，请在浏览器地址栏允许使用麦克风后重试。",
+        "no-speech": "刚才没有听到声音，请靠近手机再按一下重新说。",
+        aborted: "麦克风刚才正在释放，请隔半秒再按一下重新说。",
+        network: "语音识别服务暂不可用，建议直接点输入框用手机键盘 🎤 语音输入。",
+      };
+      $("voice-status-text").textContent = "语音未完成";
+      $("voice-transcript").textContent = msgMap[ev.error] || `语音识别中断（${ev.error}），请再按一下重试。`;
+    };
+
+    rec.onend = () => {
+      if (sid !== voiceSessionSeq || autoRetrying) return;
+      detachSpeechRec(rec);
+      voiceListening = false;
+      if (activeSpeechRec === rec) activeSpeechRec = null;
+      fab.classList.remove("listening");
+      $("voice-fab-label").textContent = "语音说需求";
+      if (latestText) {
+        applyVoiceCommandAndPlan(latestText);
+      }
+    };
+
+    rec.start();
+  } catch (err) {
+    if (sid !== voiceSessionSeq) return;
+    if (retryCount < 1) {
+      setTimeout(() => startVoiceSession(SpeechRec, sid, retryCount + 1), 280);
+      return;
+    }
+    voiceListening = false;
     activeSpeechRec = null;
+    fab.classList.remove("listening");
+    $("voice-fab-label").textContent = "语音说需求";
+    $("voice-status-text").textContent = "无法启动麦克风";
+    $("voice-transcript").textContent = "请确认使用 HTTPS 链接并允许麦克风权限，或用手机输入法自带语音键输入。";
+  }
+}
+
+function detachSpeechRec(rec) {
+  if (!rec) return;
+  rec.onstart = null;
+  rec.onresult = null;
+  rec.onerror = null;
+  rec.onend = null;
+}
+
+function cancelVoiceRecognition() {
+  voiceSessionSeq += 1;
+  if (activeSpeechRec) {
+    const oldRec = activeSpeechRec;
+    activeSpeechRec = null;
+    detachSpeechRec(oldRec);
+    try {
+      oldRec.abort();
+    } catch (_) {}
   }
   voiceListening = false;
   $("btn-voice-fab")?.classList.remove("listening");
