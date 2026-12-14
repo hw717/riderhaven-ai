@@ -511,22 +511,39 @@ function startVoiceSessionSync(SpeechRec, sid) {
     const rec = sharedSpeechRec;
     let latestText = "";
     let submitted = false;
+    let started = false;
+    // 看门狗：国行安卓（如 OPPO/华为/小米）+ Chrome 若缺少 Google 语音服务，rec.start() 常既不触发 onstart 也不触发 onerror；
+    // 1.5 秒内未唤起时自动切为手机键盘 🎤 听写引导，避免用户觉得按钮坏了。
+    const startWatchdog = setTimeout(() => {
+      if (started || sid !== voiceSessionSeq) return;
+      voiceListening = false;
+      sharedSpeechRec = null;
+      fab.classList.remove("listening");
+      $("voice-fab-label").textContent = "语音说需求";
+      $("voice-status-text").textContent = "当前浏览器无法直连网页语音服务";
+      $("voice-transcript").textContent = "安卓 Chrome 网页直录依赖 Google 语音服务。请直接点上方输入框，按手机输入法自带的 🎤 麦克风键说话，说完点“说完了，立刻帮我搜”即可！";
+      renderVoiceReadyButtons();
+      liveInput?.focus();
+    }, 1500);
 
     const triggerSubmitOnce = () => {
       const finalTxt = (latestText || liveInput?.value || "").trim();
       if (submitted || !finalTxt || sid !== voiceSessionSeq) return;
       submitted = true;
+      clearTimeout(startWatchdog);
       clearVoiceTimers();
       applyVoiceCommandAndPlan(finalTxt);
     };
 
     rec.onstart = () => {
       if (sid !== voiceSessionSeq) return;
+      started = true;
+      clearTimeout(startWatchdog);
       voiceListening = true;
       fab.classList.add("listening");
       $("voice-fab-label").textContent = "正在听...点此结束";
       $("voice-status-text").textContent = "🎤 正在听您说（说完停顿 1 秒自动搜）";
-      $("voice-transcript").textContent = "如第二次没收到音，可直接点上方框用手机键盘 🎤 听写";
+      $("voice-transcript").textContent = "说完自动搜索，也可直接点上方框微调或用键盘 🎤 听写";
       renderVoiceReadyButtons();
     };
 
@@ -562,6 +579,8 @@ function startVoiceSessionSync(SpeechRec, sid) {
 
     rec.onerror = (ev) => {
       if (sid !== voiceSessionSeq) return;
+      started = true;
+      clearTimeout(startWatchdog);
       clearVoiceTimers();
       voiceListening = false;
       fab.classList.remove("listening");
@@ -585,6 +604,7 @@ function startVoiceSessionSync(SpeechRec, sid) {
 
     rec.onend = () => {
       if (sid !== voiceSessionSeq) return;
+      clearTimeout(startWatchdog);
       voiceListening = false;
       fab.classList.remove("listening");
       $("voice-fab-label").textContent = "语音说需求";
