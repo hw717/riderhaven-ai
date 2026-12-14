@@ -476,7 +476,14 @@ function stopVoiceRecognition() {
 }
 
 function applyVoiceCommandAndPlan(spokenText) {
-  const q = spokenText.replace(/[。！？，,]+$/g, "").trim();
+  // 纠正语音识别高频同音误字（如“换个店”->“换个电”）
+  const q = spokenText
+    .replace(/[。！？，,]+$/g, "")
+    .replace(/换个店/g, "换个电")
+    .replace(/充个店/g, "充个电")
+    .replace(/换垫/g, "换电")
+    .replace(/喝热睡/g, "喝热水")
+    .trim();
   if (!q) return;
 
   // 自动识别口述中的城市、身份、室内歇脚偏好、当前位置与下一站目的地
@@ -490,20 +497,28 @@ function applyVoiceCommandAndPlan(spokenText) {
     setRiderVehicle("ebike");
   }
 
-  if (["天冷", "好冷", "下雨", "暴雨", "下雪", "歇脚", "喝热水", "暖和", "避雨", "避寒"].some((k) => q.includes(k))) {
+  if (["天冷", "好冷", "太冷", "下雨", "暴雨", "下雪", "歇脚", "喝热水", "暖和", "避雨", "避寒"].some((k) => q.includes(k))) {
     state.riderWeatherAlert = true;
     $("rider-weather-check").checked = true;
   }
 
-  const destMatch = q.match(/(?:休整后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|要去|下一站去|下一站是|准备去|打算去)[\s，,、]*(?:我要去|要去|去|到)?([\u4e00-\u9fa5A-Za-z0-9·\-]{2,16}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|,|，|。|$)/);
-  const stopDest = ["地方", "休整", "休息", "换电", "吃饭", "顺路", "附近", "周边", "哪里"];
+  // 目的地必须含明确趋向词（去/到/前往/下一站），并过滤“地儿/地方/吃饭”等非地名口语
+  const stopDest = [
+    "地方", "地儿", "哪儿", "哪里", "休整", "休息", "换电", "换个", "充电",
+    "吃饭", "吃顿", "喝水", "热水", "歇脚", "厕所", "卫生间", "顺路",
+    "附近", "周边", "现在", "天冷", "很冷", "有点", "想", "找", "买", "办",
+  ];
+  const destMatch = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
   let destFound = "";
   if (destMatch && destMatch[1] && !stopDest.some((w) => destMatch[1].includes(w))) {
     destFound = destMatch[1].trim();
     $("rider-dest-input").value = destFound;
+  } else {
+    // 若本次语音未提及下一站，主动清空上次残留的目的地
+    $("rider-dest-input").value = "";
   }
 
-  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|在)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,16}?)(?:派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|剩|有|天冷|很冷|要|去|,|，|。|\s|$)/);
+  const oriMatch = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|在)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
   const stopOri = ["外卖", "快递", "附近", "周边", "这里", "北京", "上海", "杭州"];
   if (oriMatch && oriMatch[1] && !stopOri.includes(oriMatch[1]) && oriMatch[1] !== destFound) {
     $("rider-addr-input").value = oriMatch[1].trim();

@@ -223,8 +223,22 @@ def classify_road_parking(address, name):
     return "小路/社区周边", 0.86, 0.80
 
 
-def parse_natural_query(query, default_city="北京"):
+def normalize_spoken_query(query):
+    """纠正中文语音识别在骑手高频词上的常见同音误识别。"""
     q = (query or "").strip()
+    replacements = [
+        ("换个店", "换个电"),
+        ("充个店", "充个电"),
+        ("换垫", "换电"),
+        ("喝热睡", "喝热水"),
+    ]
+    for src, dst in replacements:
+        q = q.replace(src, dst)
+    return q
+
+
+def parse_natural_query(query, default_city="北京"):
+    q = normalize_spoken_query(query)
     vehicle = "tricycle" if any(k in q for k in ["三轮", "快递", "派件", "分拣", "装卸"]) else "ebike"
     time_slot = "offpeak"
     if any(k in q for k in ["晚高峰", "下班高峰", "17点", "18点", "19点", "5点半", "6点"]):
@@ -236,10 +250,10 @@ def parse_natural_query(query, default_city="北京"):
     elif any(k in q for k in ["午高峰", "12点", "中午"]):
         time_slot = "lunch"
 
-    weather_alert = any(k in q for k in ["暴雨", "下雨", "雨雪", "大雪", "寒潮", "严寒", "高温", "酷暑", "避雨", "避寒", "避暑"])
+    weather_alert = any(k in q for k in ["暴雨", "下雨", "雨雪", "大雪", "寒潮", "严寒", "天冷", "好冷", "太冷", "高温", "酷暑", "避雨", "避寒", "避暑"])
 
     needs = []
-    if any(k in q for k in ["换电", "充电", "电量", "没电", "电池", "续航"]):
+    if any(k in q for k in ["换电", "换个电", "充电", "充个电", "电量", "没电", "电池", "续航"]):
         needs.append("swap")
     if any(k in q for k in ["厕", "卫生间", "洗手间", "内急"]):
         needs.append("toilet")
@@ -251,30 +265,34 @@ def parse_natural_query(query, default_city="北京"):
     if not needs:
         needs = ["station", "toilet", "food"] if vehicle == "tricycle" else ["swap", "toilet", "food"]
 
-    # 尝试提取自然语言中的起点与“下一站目的地”（支持“在A派件...之后/休整后去B”）
+    # 严格提取自然语言中的起点与“下一站目的地”（目的地必须含明确趋向词，防止将口语“然后/找个地儿”误判为地点）
     address_guess = ""
     dest_guess = ""
 
     dest_patterns = [
-        r"(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|顺路|还要|要去|下一站去|下一站是|准备去|打算去)[\s，,、]*(?:我要去|要去|去|到)?([\u4e00-\u9fa5A-Za-z0-9·\-]{2,18}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|,|，|。|$)",
+        r"(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|找|换|吃|喝|歇|休|上|,|，|。|\s|$)",
+    ]
+    stop_dest = [
+        "地方", "地儿", "哪儿", "哪里", "休整", "休息", "换电", "换个", "充电",
+        "吃饭", "吃顿", "喝水", "热水", "歇脚", "厕所", "卫生间", "顺路",
+        "附近", "周边", "现在", "天冷", "很冷", "有点", "想", "找", "买", "办",
     ]
     for pat in dest_patterns:
         m = re.search(pat, q)
         if m:
             cand = m.group(1).strip()
-            stop_dest = ["地方", "休整", "休息", "换电", "吃饭", "顺路", "附近", "周边", "哪里"]
             if cand and not any(sw in cand for sw in stop_dest) and len(cand) >= 2:
                 dest_guess = cand
                 break
 
     origin_patterns = [
-        r"(?:我在|刚在|目前在|现在在|在|定位到)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,18}?)(?:派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)",
+        r"(?:我现在在|目前在|现在在|我在|刚在|定位到|在)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)",
     ]
     for pat in origin_patterns:
         m = re.search(pat, q)
         if m:
             cand = m.group(1).strip()
-            stop_words = ["快递三轮车", "外卖", "骑手", "午高峰", "晚高峰", "附近", "周边", "北京", "上海", "杭州"]
+            stop_words = ["快递三轮车", "外卖", "骑手", "午高峰", "晚高峰", "附近", "周边", "这里", "北京", "上海", "杭州"]
             if cand and cand not in stop_words and cand != dest_guess and len(cand) >= 2:
                 address_guess = cand
                 break
@@ -829,7 +847,7 @@ def tool_find_supply_clusters(args, api_key):
 
     # 严格贴合用户具体需求动态选择主停靠点类别（而非机械写死）
     wants_swap = "swap" in needs
-    urgent_swap = vehicle == "ebike" and any(k in query for k in ["没电", "见底", "剩", "电量", "换电", "充电"])
+    urgent_swap = vehicle == "ebike" and any(k in normalize_spoken_query(query) for k in ["没电", "见底", "剩", "电量", "换电", "换个电", "充电", "充个电"])
     wants_indoor_explicit = weather_override or any(k in query for k in ["驿站", "歇脚", "休息", "热水", "喝水", "避雨", "避寒", "避暑", "暖和"])
     wants_toilet_only = "toilet" in needs and not wants_swap and not wants_indoor_explicit and "food" not in needs
     wants_food_only = "food" in needs and not wants_swap and not wants_indoor_explicit and "toilet" not in needs

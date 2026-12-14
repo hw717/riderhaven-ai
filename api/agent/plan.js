@@ -102,8 +102,17 @@ function detectRiderOffer(name) {
   return "";
 }
 
+function normalizeSpoken(query) {
+  return String(query || "")
+    .trim()
+    .replace(/换个店/g, "换个电")
+    .replace(/充个店/g, "充个电")
+    .replace(/换垫/g, "换电")
+    .replace(/喝热睡/g, "喝热水");
+}
+
 function parseQuery(query, defaultCity = "北京") {
-  const q = String(query || "").trim();
+  const q = normalizeSpoken(query);
   const vehicle = ["三轮", "快递", "派件", "分拣", "装卸"].some((k) => q.includes(k)) ? "tricycle" : "ebike";
   let timeSlot = "offpeak";
   if (["晚高峰", "下班高峰", "17点", "18点", "19点", "5点半", "6点"].some((k) => q.includes(k))) timeSlot = "evening_rush";
@@ -111,9 +120,9 @@ function parseQuery(query, defaultCity = "北京") {
   else if (["早", "上午", "8点", "9点"].some((k) => q.includes(k))) timeSlot = "morning";
   else if (["午高峰", "12点", "中午"].some((k) => q.includes(k))) timeSlot = "lunch";
 
-  const weatherAlert = ["暴雨", "下雨", "雨雪", "大雪", "寒潮", "严寒", "高温", "避雨", "避寒"].some((k) => q.includes(k));
+  const weatherAlert = ["暴雨", "下雨", "雨雪", "大雪", "寒潮", "严寒", "天冷", "好冷", "太冷", "高温", "避雨", "避寒"].some((k) => q.includes(k));
   const needs = [];
-  if (["换电", "充电", "电量", "没电", "电池", "续航"].some((k) => q.includes(k))) needs.push("swap");
+  if (["换电", "换个电", "充电", "充个电", "电量", "没电", "电池", "续航"].some((k) => q.includes(k))) needs.push("swap");
   if (["厕", "卫生间", "洗手间", "内急"].some((k) => q.includes(k))) needs.push("toilet");
   if (["饭", "餐", "吃", "面", "快餐", "饿", "食堂"].some((k) => q.includes(k))) needs.push("food");
   if (["驿站", "歇脚", "休息", "热水", "喝水", "避雨", "避寒", "停"].some((k) => q.includes(k))) needs.push("station");
@@ -126,13 +135,18 @@ function parseQuery(query, defaultCity = "北京") {
       break;
     }
   }
+  const stopDest = [
+    "地方", "地儿", "哪儿", "哪里", "休整", "休息", "换电", "换个", "充电",
+    "吃饭", "吃顿", "喝水", "热水", "歇脚", "厕所", "卫生间", "顺路",
+    "附近", "周边", "现在", "天冷", "很冷", "有点", "想", "找", "买", "办",
+  ];
   let destGuess = "";
-  const dm = q.match(/(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|顺路|还要|要去|下一站去|下一站是|准备去|打算去)[\s，,、]*(?:我要去|要去|去|到)?([\u4e00-\u9fa5A-Za-z0-9·\-]{2,18}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|,|，|。|$)/);
-  if (dm && dm[1] && !["地方", "休整", "休息", "换电", "吃饭", "顺路", "附近"].some((s) => dm[1].includes(s))) destGuess = dm[1].trim();
+  const dm = q.match(/(?:(?:休整后|修正后|休息后|换电后|吃完后|之后|然后|接着|待会儿|待会|一会儿|顺路|还要|准备|打算)[\s，,、]*)?(?:我要去|要去|下一站去|下一站是|下一站到|前往|去|到)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:派件|送餐|送单|取餐|送货|附近|周边|一带|找|换|吃|喝|歇|休|上|,|，|。|\s|$)/);
+  if (dm && dm[1] && !stopDest.some((s) => dm[1].includes(s))) destGuess = dm[1].trim();
 
   let addressGuess = "";
-  const om = q.match(/(?:我在|刚在|目前在|现在在|在|定位到)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,18}?)(?:派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
-  if (om && om[1] && om[1] !== destGuess && !["快递三轮车", "外卖", "骑手", "午高峰", "晚高峰"].includes(om[1])) addressGuess = om[1].trim();
+  const om = q.match(/(?:我现在在|目前在|现在在|我在|刚在|定位到|在)([\u4e00-\u9fa5A-Za-z0-9·\-]{2,14}?)(?:然后|现在|今天|刚才|这边|这里|待会儿|待会|一会儿|之后|顺路|要去|去|准备|打算|因为|有点|太冷|好冷|天冷|下雨|下雪|我要|我想|想找|派件|送餐|送单|送完|跑完|跑单|附近|周边|一带|刚|找|想|开|剩|有|的|,|，|。|\s|$)/);
+  if (om && om[1] && om[1] !== destGuess && !["快递三轮车", "外卖", "骑手", "午高峰", "晚高峰", "这里", "附近", "周边"].includes(om[1])) addressGuess = om[1].trim();
 
   return { vehicle, timeSlot, weatherAlert, needs, cityGuess, addressGuess, destGuess };
 }
@@ -310,7 +324,7 @@ export default async function handler(req, res) {
   weather.weather_tip = isRainSnow ? "雨雪天，已优先找室内避雨歇脚点" : tempNum <= 2 || feelsLike <= 0 ? "天冷风寒，已优先找暖和室内歇脚点" : tempNum >= 34 || feelsLike >= 35 ? "高温天，已优先找有空调的歇脚点" : windLevel >= 5 ? "风较大，已优先找背风好停靠点" : "天气适宜，按顺路好停优先推荐";
 
   const wantsSwap = needs.includes("swap");
-  const urgentSwap = vehicle === "ebike" && ["没电", "见底", "剩", "电量", "换电", "充电"].some((k) => query.includes(k));
+  const urgentSwap = vehicle === "ebike" && ["没电", "见底", "剩", "电量", "换电", "换个电", "充电", "充个电"].some((k) => normalizeSpoken(query).includes(k));
   const wantsIndoor = severeOverride || ["驿站", "歇脚", "休息", "热水", "喝水", "避雨", "避寒", "避暑", "暖和"].some((k) => query.includes(k));
   const wantsToiletOnly = needs.includes("toilet") && !wantsSwap && !wantsIndoor && !needs.includes("food");
   const wantsFoodOnly = needs.includes("food") && !wantsSwap && !wantsIndoor && !needs.includes("toilet");
