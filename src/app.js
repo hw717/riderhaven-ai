@@ -1328,7 +1328,7 @@ function refreshSandbox() {
     <div class="map-kpi-card">
       <div class="map-kpi-label">预计年减碳 · 省电</div>
       <div class="map-kpi-val" style="color:#5b788a;">${co2Kg} kg CO₂</div>
-      <div style="font-size:11px;color:#84796e;margin-top:2px;">≈ 多种 <b>${equivTrees}</b> 棵树一年吸碳 · 省 <b>${equivCharges}</b> 次满电</div>
+      <div style="font-size:11px;color:#84796e;margin-top:2px;">年省<b>${savedKwh}</b>度电——相当于少充满电动车<b>${equivCharges}</b>次·多种<b>${equivTrees}</b>棵树</div>
     </div>
   `;
 
