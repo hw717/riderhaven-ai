@@ -1,8 +1,24 @@
+function extractClientIpv4(req) {
+  // Vercel 云端函数运行在境外机房，必须从代理头提取用户真实 IPv4 传给高德 IP 定位，否则高德只能拿到机房 IP 导致定位失败
+  const raw = String(req.headers?.["x-forwarded-for"] || req.headers?.["x-real-ip"] || "");
+  for (const part of raw.split(",")) {
+    const ip = part.trim().replace(/^::ffff:/, "");
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && !/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) {
+      return ip;
+    }
+  }
+  return "";
+}
+
 export default async function handler(req, res) {
   const apiKey = process.env.AMAP_WEB_SERVICE_KEY || "";
+  const clientIp = extractClientIpv4(req);
   const t0 = Date.now();
+  res.setHeader("Cache-Control", "no-store");
   try {
-    const qs = new URLSearchParams({ key: apiKey }).toString();
+    const params = { key: apiKey };
+    if (clientIp) params.ip = clientIp;
+    const qs = new URLSearchParams(params).toString();
     const resp = await fetch(`https://restapi.amap.com/v3/ip?${qs}`);
     const data = await resp.json();
     if (data.status === "1" && data.city && !Array.isArray(data.city)) {

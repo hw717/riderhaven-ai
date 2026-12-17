@@ -10,7 +10,8 @@
     { "source": "/api/agent/plan", "destination": "/api/agent/plan.js" },
     { "source": "/api/sandbox/analyze", "destination": "/api/sandbox/analyze.js" },
     { "source": "/api/amap/regeo", "destination": "/api/amap/regeo.js" },
-    { "source": "/api/amap/ip", "destination": "/api/amap/ip.js" }
+    { "source": "/api/amap/ip", "destination": "/api/amap/ip.js" },
+    { "source": "/api/amap/weather", "destination": "/api/amap/weather.js" }
   ],
   "headers": [
     {

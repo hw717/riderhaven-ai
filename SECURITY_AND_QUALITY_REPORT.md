@@ -1,7 +1,7 @@
 # 暖途智驿 (RiderHaven AI) 代码规范与安全扫描报告
 
-- **扫描时间 (UTC)**：`2026-12-14T20:49:48.194547+00:00`
-- **扫描文件数**：`23` 个源码/配置/数据文件
+- **扫描时间 (UTC)**：`2026-12-17T19:18:26.246951+00:00`
+- **扫描文件数**：`24` 个源码/配置/数据文件
 - **综合扫描结论**：**✅ PASS（零密钥泄漏、零高危漏洞、零语法错误）**
 - **实证数据集核验**：5 个北京样板街区，共 388 个真实高德 POI，累计 82 次真实 API 采集
 
@@ -20,6 +20,7 @@
 - `api/agent/plan.js`
 - `api/amap/ip.js`
 - `api/amap/regeo.js`
+- `api/amap/weather.js`
 - `api/config.js`
 - `api/sandbox/analyze.js`
 - `config/city_config.json`

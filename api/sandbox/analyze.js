@@ -23,6 +23,20 @@ function classifyRoadParking(address, name) {
   return ["小路/社区周边", 0.86, 0.80];
 }
 
+function computeFeelsLike(tempC, windpowerStr, humidityPct = 45) {
+  const wp = String(windpowerStr || "≤3");
+  const nums = wp.match(/\d+/g);
+  let level = nums ? Number(nums[nums.length - 1]) : 3;
+  if (wp.includes("≤3") || wp.includes("<=3")) level = 2.5;
+  const mapMs = { 0: 0.2, 1: 1.0, 2: 2.5, 2.5: 3.6, 3: 4.4, 4: 6.7, 5: 9.3, 6: 12.3, 7: 15.5, 8: 18.9 };
+  const vMs = mapMs[level] ?? (level < 3 ? 3.6 : Math.min(22, level * 2.1));
+  const vKmh = vMs * 3.6;
+  const feels = tempC <= 10 && vKmh >= 4.8
+    ? 13.12 + 0.6215 * tempC - 11.37 * vKmh ** 0.16 + 0.3965 * tempC * vKmh ** 0.16
+    : tempC + 0.33 * ((humidityPct / 100) * 6.105 * Math.exp((17.27 * tempC) / (237.7 + tempC))) - 0.7 * vMs - 4.0;
+  return { feelsLike: Number(feels.toFixed(1)), windLevel: level };
+}
+
 function detectRiderOffer(name) {
   const n = String(name || "");
   const rules = [
@@ -49,16 +63,16 @@ async function amapGet(endpoint, params, apiKey, traces, note) {
   let count = 0;
   let data = {};
   let err = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const resp = await fetch(`https://restapi.amap.com${endpoint}?${qs}`, { headers: { "User-Agent": "RiderHavenAI-Vercel/1.0" } });
       status = resp.status;
       data = await resp.json();
       ok = endpoint.startsWith("/v4/") ? data.errcode === 0 : data.status === "1";
-      if (ok) count = (data.pois || data.lives || data.geocodes || data.data?.paths || []).length;
+      if (ok) count = (data.pois || data.lives || data.geocodes || data.data?.paths || (data.regeocode ? [data.regeocode] : [])).length;
       else err = String(data.info || data.errmsg || "");
-      if (!ok && (err.includes("CUQPS") || err.includes("QPS")) && attempt === 0) {
-        await new Promise((r) => setTimeout(r, 480));
+      if (!ok && (err.includes("CUQPS") || err.includes("QPS")) && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1))); // 遇高德 QPS 限流递增退避重试
         continue;
       }
       break;
@@ -81,23 +95,38 @@ export default async function handler(req, res) {
 
   let lng = null;
   let lat = null;
-  let adcode = "110000";
+  let adcode = "";
   let locLabel = addrInput;
   let cityResolved = cityInput;
 
-  const { data: ptData, ok: ptOk } = await amapGet("/v3/place/text", { keywords: addrInput, city: cityInput, offset: "3", page: "1" }, apiKey, traces, `自定义评估地标检索:${cityInput}${addrInput}`);
+  const { data: ptData, ok: ptOk } = await amapGet("/v3/place/text", { keywords: addrInput, city: cityInput, offset: "3", page: "1", extensions: "all" }, apiKey, traces, `自定义评估地标检索:${cityInput}${addrInput}`); // extensions=all 以拿到真实 adcode
   if (ptOk && ptData.pois?.length) {
     const p = ptData.pois[0];
     const [px, py] = String(p.location || "").split(",").map(Number);
     if (Number.isFinite(px) && Number.isFinite(py)) {
       lng = px;
       lat = py;
-      adcode = String(p.adcode || adcode);
+      adcode = String(p.adcode || "");
       locLabel = p.name || addrInput;
       cityResolved = String(p.cityname || cityInput);
     }
   }
   if (lng == null || lat == null) return res.status(200).json({ ok: false, error: "未能识别该地点，请换个更具体的路名或商圈名", trace_logs: traces });
+
+  if (!adcode) {
+    // 兜底用逆地理编码补全区县 adcode，确保天气查询对应所选地点而非北京
+    const { data: revData, ok: revOk } = await amapGet(
+      "/v3/geocode/regeo",
+      { location: `${lng.toFixed(6)},${lat.toFixed(6)}`, extensions: "base" },
+      apiKey,
+      traces,
+      "逆地理编码补全评估区县编码"
+    );
+    if (revOk && revData.regeocode?.addressComponent?.adcode) {
+      adcode = String(revData.regeocode.addressComponent.adcode);
+    }
+  }
+  adcode = adcode || "110000";
 
   const queries = [
     ["swap", "换电柜|换电站|铁塔换电|小哈换电|电动车充电", null, 20],
@@ -174,9 +203,21 @@ export default async function handler(req, res) {
   }
 
   const { data: wData, ok: wOk } = weatherRes;
-  const weather = wOk && wData.lives?.length ? wData.lives[0] : { city: cityResolved, weather: "晴", temperature: "8", winddirection: "北", windpower: "≤3" };
+  const weatherIsLive = Boolean(wOk && wData.lives?.length);
+  const weather = weatherIsLive ? { ...wData.lives[0] } : { city: cityResolved, adcode, weather: "晴", temperature: "8", winddirection: "北", windpower: "≤3", humidity: "45" };
+  const tempNum = Number(weather.temperature ?? 15);
+  const humNum = Number(weather.humidity ?? 45);
+  const { feelsLike, windLevel } = computeFeelsLike(Number.isFinite(tempNum) ? tempNum : 15, weather.windpower, Number.isFinite(humNum) ? humNum : 45);
+  const isRainSnow = ["雨", "雪", "雹", "沙", "暴"].some((k) => String(weather.weather || "").includes(k));
+  const severeWeather = isRainSnow || tempNum <= 2 || feelsLike <= 0 || tempNum >= 34 || windLevel >= 5;
+  weather.feels_like = feelsLike;
+  weather.severe_alert = severeWeather;
+  weather.weather_tip = isRainSnow ? "雨雪天，已优先找室内避雨歇脚点" : tempNum <= 2 || feelsLike <= 0 ? "天冷风寒，已优先找暖和室内歇脚点" : tempNum >= 34 || feelsLike >= 35 ? "高温天，已优先找有空调的歇脚点" : windLevel >= 5 ? "风较大，已优先找背风好停靠点" : "天气适宜，按顺路好停优先推荐";
+  weather.source = weatherIsLive ? "amap_live" : "fallback";
+  weather.fetched_at = new Date().toISOString();
   const areaKm2 = Number((Math.PI * (radius / 1000) ** 2).toFixed(1));
 
+  res.setHeader("Cache-Control", "no-store");
   res.status(200).json({
     ok: true,
     weather,

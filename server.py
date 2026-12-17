@@ -21,6 +21,7 @@ from mcp_server import (
     tool_analyze_custom_area,
     tool_bicycling,
     tool_find_supply_clusters,
+    tool_geocode,
     tool_ip_locate,
     tool_regeo,
     tool_weather,
@@ -89,10 +90,30 @@ class RiderHavenHandler(BaseHTTPRequestHandler):
 
         if path == "/api/amap/weather":
             qs = parse_qs(parsed.query)
-            adcode = (qs.get("adcode") or ["110000"])[0]
+            adcode = (qs.get("adcode") or [""])[0].strip()
+            city = (qs.get("city") or [""])[0].strip()
+            address = (qs.get("address") or [""])[0].strip()
+            lng_raw = (qs.get("lng") or [""])[0].strip()
+            lat_raw = (qs.get("lat") or [""])[0].strip()
             traces = []
-            w = tool_weather(adcode, AMAP_WEB_SERVICE_KEY, traces)
-            return self._send_json(200, {"ok": True, "weather": w, "trace_logs": traces})
+            # 支持按 adcode / 经纬度 / 城市与地址三种方式实时解析归属区县再查高德天气
+            if not adcode and lng_raw and lat_raw:
+                try:
+                    rev = tool_regeo(float(lng_raw), float(lat_raw), AMAP_WEB_SERVICE_KEY, traces)
+                    if rev.get("ok"):
+                        adcode = str(rev.get("adcode") or "")
+                except ValueError:
+                    pass
+            if not adcode and (address or city):
+                geo = tool_geocode(address or city, city, AMAP_WEB_SERVICE_KEY, traces)
+                if geo:
+                    adcode = str(geo.get("adcode") or "")
+                    if not adcode and geo.get("lng") is not None and geo.get("lat") is not None:
+                        rev = tool_regeo(geo["lng"], geo["lat"], AMAP_WEB_SERVICE_KEY, traces)
+                        if rev.get("ok"):
+                            adcode = str(rev.get("adcode") or "")
+            w = tool_weather(adcode or "110000", AMAP_WEB_SERVICE_KEY, traces)
+            return self._send_json(200, {"ok": w.get("source") == "amap_live", "weather": w, "trace_logs": traces})
 
         if path == "/api/amap/regeo":
             qs = parse_qs(parsed.query)

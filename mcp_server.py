@@ -188,7 +188,7 @@ def amap_get(endpoint, params, api_key, traces, note=""):
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
     if ok:
-        ttl = 900 if "weather" in endpoint else 600
+        ttl = 300 if "weather" in endpoint else 600  # 天气缓存缩短至 5 分钟，保障实况及时更新
         with _CACHE_LOCK:
             if len(_AMAP_CACHE) > 400:
                 _AMAP_CACHE.clear()
@@ -385,10 +385,10 @@ def tool_geocode(address, city, api_key, traces):
     # 自动剥离地址末尾误带的动作后缀（如“北京理工大学送快递” -> “北京理工大学”）
     cleaned = re.sub(r"(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|跑单)+$", "", str(address or "").strip()).strip()
     address = cleaned or str(address or "").strip()
-    # 先尝试 POI 文本搜索（对“望京SOHO”、“杭州未来科技城”、“北新桥簋街”等口语地标更精准）
+    # 先尝试 POI 文本搜索（对“望京SOHO”、“杭州未来科技城”、“北新桥簋街”等口语地标更精准；extensions=all 才能返回 adcode）
     poi_res, ok = amap_get(
         "/v3/place/text",
-        {"keywords": address, "city": city or "", "offset": "3", "page": "1"},
+        {"keywords": address, "city": city or "", "offset": "3", "page": "1", "extensions": "all"},
         api_key,
         traces,
         note=f"高德地标检索:{city}{address}",
@@ -509,9 +509,12 @@ def tool_weather(adcode, api_key, traces):
         w["windpower"] = windpow
         w["severe_alert"] = severe
         w["weather_tip"] = tip
+        w["source"] = "amap_live"
+        w["fetched_at"] = datetime.now(timezone.utc).isoformat()
         return w
     return {
         "city": "北京市",
+        "adcode": str(adcode or "110000"),
         "weather": "晴",
         "temperature": "4",
         "feels_like": 1.0,
@@ -520,6 +523,8 @@ def tool_weather(adcode, api_key, traces):
         "humidity": "35",
         "severe_alert": False,
         "weather_tip": "天气适宜，按顺路好停优先推荐",
+        "source": "fallback",
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
     }
 
 
@@ -1222,6 +1227,10 @@ def tool_analyze_custom_area(args, api_key):
         return {"ok": False, "error": "未能识别该地点坐标，请尝试输入更具体的城市与商圈/路名", "trace_logs": traces}
 
     lng, lat = float(lng), float(lat)
+    if not adcode:
+        rev_info = tool_regeo(lng, lat, api_key, traces)
+        if rev_info.get("ok"):
+            adcode = rev_info["adcode"]
     queries = [
         ("swap", "换电柜|换电站|铁塔换电|小哈换电|电动车充电", None, 20),
         ("toilet", "公共厕所", "200300", 20),

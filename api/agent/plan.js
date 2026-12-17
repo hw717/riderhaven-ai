@@ -28,7 +28,7 @@ async function amapGet(endpoint, params, apiKey, traces, note) {
   let count = 0;
   let err = "";
   let data = {};
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const resp = await fetch(url, { headers: { "User-Agent": "RiderHavenAI-Vercel/1.0" } });
       status = resp.status;
@@ -47,14 +47,14 @@ async function amapGet(endpoint, params, apiKey, traces, note) {
         }
         if (!ok) err = String(data.info || "");
       }
-      if (!ok && (err.includes("CUQPS") || err.includes("QPS")) && attempt === 0) {
-        await new Promise((r) => setTimeout(r, 480));
+      if (!ok && (err.includes("CUQPS") || err.includes("QPS")) && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 450 * (attempt + 1))); // 遇高德 QPS 限流递增退避重试
         continue;
       }
       break;
     } catch (e) {
       err = String(e?.message || e);
-      if (attempt === 0) continue;
+      if (attempt < 2) continue;
     }
   }
   traces.push({ timestamp: new Date().toISOString(), tool: "amap_vercel_bridge", endpoint, note, params: safeParams, http_status: status, ok, returned_items: count, latency_ms: Date.now() - t0, error: err });
@@ -157,7 +157,7 @@ function parseQuery(query, defaultCity = "北京") {
 async function geocodeLandmark(address, city, apiKey, traces) {
   // 自动剥离末尾动作词，防止“北京理工大学送快递”等短语无法命中高德地标
   const cleanAddr = String(address || "").trim().replace(/(?:送快递|送外卖|取快递|拿快递|派件|送餐|送单|取餐|送货|跑单)+$/, "").trim() || String(address || "").trim();
-  const { data, ok } = await amapGet("/v3/place/text", { keywords: cleanAddr, city: city || "", offset: "3", page: "1" }, apiKey, traces, `高德地标检索:${city}${cleanAddr}`);
+  const { data, ok } = await amapGet("/v3/place/text", { keywords: cleanAddr, city: city || "", offset: "3", page: "1", extensions: "all" }, apiKey, traces, `高德地标检索:${city}${cleanAddr}`); // extensions=all 才能返回 adcode，避免后续天气错查成默认北京
   if (ok && data.pois?.length) {
     const p = data.pois[0];
     const [px, py] = String(p.location || "").split(",").map(Number);
@@ -242,6 +242,18 @@ export default async function handler(req, res) {
     lat = 39.9082;
     adcode = adcode || "110105";
     locLabel = locLabel || "朝阳区·建外街道";
+  } else if (!adcode) {
+    // 若地标检索或坐标传入缺少区县编码，用高德逆地理编码补全 adcode 以保证实时天气归属地准确
+    const { data: revData, ok: revOk } = await amapGet(
+      "/v3/geocode/regeo",
+      { location: `${Number(lng).toFixed(6)},${Number(lat).toFixed(6)}`, extensions: "base" },
+      apiKey,
+      traces,
+      "逆地理编码补全区县编码"
+    );
+    if (revOk && revData.regeocode?.addressComponent?.adcode) {
+      adcode = String(revData.regeocode.addressComponent.adcode);
+    }
   }
 
   let destLoc = null;
@@ -319,7 +331,8 @@ export default async function handler(req, res) {
   ]);
 
   const fetched = Object.fromEntries(catResults);
-  const weather = wResp.ok && wResp.data.lives?.length ? { ...wResp.data.lives[0] } : { city: cityInput, weather: "晴", temperature: "4", winddirection: "北", windpower: "≤3", humidity: "35" };
+  const weatherIsLive = Boolean(wResp.ok && wResp.data.lives?.length);
+  const weather = weatherIsLive ? { ...wResp.data.lives[0] } : { city: resolvedLoc?.city || cityInput, adcode: adcode || "110000", weather: "晴", temperature: "4", winddirection: "北", windpower: "≤3", humidity: "35" };
   const tempNum = Number(weather.temperature ?? 15);
   const humNum = Number(weather.humidity ?? 45);
   const { feelsLike, windLevel } = computeFeelsLike(Number.isFinite(tempNum) ? tempNum : 15, weather.windpower, Number.isFinite(humNum) ? humNum : 45);
@@ -328,6 +341,8 @@ export default async function handler(req, res) {
   weather.feels_like = feelsLike;
   weather.severe_alert = severeWeather;
   weather.weather_tip = isRainSnow ? "雨雪天，已优先找室内避雨歇脚点" : tempNum <= 2 || feelsLike <= 0 ? "天冷风寒，已优先找暖和室内歇脚点" : tempNum >= 34 || feelsLike >= 35 ? "高温天，已优先找有空调的歇脚点" : windLevel >= 5 ? "风较大，已优先找背风好停靠点" : "天气适宜，按顺路好停优先推荐";
+  weather.source = weatherIsLive ? "amap_live" : "fallback"; // 标记是否来自高德实时接口，避免兜底假装实时
+  weather.fetched_at = new Date().toISOString();
 
   const wantsSwap = needs.includes("swap");
   const urgentSwap = vehicle === "ebike" && ["没电", "见底", "剩", "电量", "换电", "换个电", "充电", "充个电"].some((k) => normalizeSpoken(query).includes(k));
@@ -511,6 +526,7 @@ export default async function handler(req, res) {
     baseline = { baseline_distance_m: bDist, baseline_time_min: bMin, cluster_distance_m: cDist, cluster_time_min: cMin, saved_distance_m: savedM, saved_distance_pct: Number(((savedM / Math.max(1, bDist)) * 100).toFixed(1)), saved_time_min: Number(Math.max(1.2, bMin - cMin).toFixed(1)), saved_kwh_per_trip: savedKwh, saved_co2_g_per_trip: Number((savedKwh * 570.3).toFixed(1)) };
   }
 
+  res.setHeader("Cache-Control", "no-store");
   res.status(200).json({
     ok: true,
     origin: { name: locLabel, lng, lat, adcode, city: resolvedLoc?.city || cityInput },

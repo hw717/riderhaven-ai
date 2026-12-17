@@ -24,6 +24,12 @@ const state = {
   riderSelectedIdx: 0,
   riderMap: null,
 
+  currentWeather: null,
+  weatherTarget: { adcode: "110105", city: "北京", address: "国贸建外SOHO" }, // 当前天气跟踪的活跃地点，供定位切换与定时刷新复用
+  weatherLastFetchedAt: 0,
+  weatherReqSeq: 0,
+  weatherDebounceTimer: null,
+
   sandboxDistrictId: "jianwai",
   customDistricts: {},
   sandboxTimeSlot: "offpeak",
@@ -217,48 +223,163 @@ async function bootstrap() {
     const jw = getDistrictById("jianwai");
     if (jw) {
       state.riderPlanResult = solveLocalFallbackClusters(jw, state.riderVehicle, state.riderTimeSlot, false);
-      updateWeatherBar(state.riderPlanResult.weather, false);
+      state.weatherTarget = { adcode: jw.adcode || "110105", city: "北京", address: "国贸建外SOHO", lng: jw.center?.[0], lat: jw.center?.[1] };
       renderRiderPlanUI();
       try {
         state.riderMap?.renderRiderPlan(state.riderPlanResult, 0);
       } catch (renderErr) {
         console.warn("Initial map render warning:", renderErr);
       }
+      // 优先拉取高德实时天气替代静态快照，仅在接口不可用或离线预览时回退到静态快照
+      const liveOk = cfgResp?.hasServerKey !== false
+        ? await fetchLiveWeather(state.weatherTarget, { reason: "首屏高德实时天气" })
+        : false;
+      if (!liveOk) {
+        const snap = state.riderPlanResult.weather ? { ...state.riderPlanResult.weather, source: "snapshot" } : null;
+        state.currentWeather = snap;
+        updateWeatherBar(snap, false);
+      }
     }
+    startRealtimeTimers();
   } catch (err) {
     console.error("Bootstrap error:", err);
   }
 }
 
+function formatWeatherTimeBadge(weather) {
+  const rt = String(weather?.reporttime || "").trim();
+  const hhmm = rt.match(/\b(\d{2}:\d{2})/)?.[1] || "";
+  if (weather?.source === "amap_live") {
+    return hhmm ? `${hhmm}实况` : "高德实况";
+  }
+  if (weather?.source === "snapshot") {
+    return "离线快照";
+  }
+  return hhmm ? `${hhmm}更新` : "";
+}
+
 function updateWeatherBar(weather, forcedIndoor = false) {
   const mainEl = $("weather-main");
   const tipEl = $("weather-tip");
+  const barEl = document.querySelector(".weather-bar");
   if (!mainEl || !tipEl) return;
 
-  const city = weather?.city || "北京市";
-  const wText = weather?.weather || "晴";
-  const temp = weather?.temperature ?? "--";
-  const windDir = weather?.winddirection || "北";
-  const windPow = weather?.windpower || "≤3";
-  let feels = weather?.feels_like;
+  if (weather) {
+    state.currentWeather = weather;
+  }
+  const w = weather || state.currentWeather;
+
+  const city = w?.city || "北京市";
+  const wText = w?.weather || "晴";
+  const temp = w?.temperature ?? "--";
+  const windDir = w?.winddirection || "北";
+  const windPow = w?.windpower || "≤3";
+  let feels = w?.feels_like;
   if (feels == null && temp !== "--") {
     const tNum = Number(temp);
-    const hNum = Number(weather?.humidity ?? 40);
+    const hNum = Number(w?.humidity ?? 40);
     if (Number.isFinite(tNum)) {
       feels = computeFeelsLikeClient(tNum, windPow, Number.isFinite(hNum) ? hNum : 40);
     }
   }
 
-  const windStr = windPow.includes("级") ? `${windDir}风 ${windPow}` : `${windDir}风 ${windPow}级`;
+  const windStr = String(windPow).includes("级") ? `${windDir}风 ${windPow}` : `${windDir}风 ${windPow}级`;
   const feelsStr = feels != null ? `体感 ${feels}°C` : "";
   mainEl.textContent = `${city} · ${wText} ${temp}°C${feelsStr ? ` · ${feelsStr}` : ""} · ${windStr}`;
 
-  const isColdOrBad = forcedIndoor || Boolean(weather?.severe_alert);
-  const tipText = forcedIndoor
+  const isColdOrBad = forcedIndoor || Boolean(w?.severe_alert);
+  const baseTip = forcedIndoor
     ? "已开启优先室内歇脚（暖和/避雨）"
-    : weather?.weather_tip || (isColdOrBad ? "天冷风寒，已优先推荐暖和室内歇脚点" : "天气适宜，按顺路好停优先推荐");
-  tipEl.textContent = tipText;
+    : w?.weather_tip || (isColdOrBad ? "天冷风寒，已优先推荐暖和室内歇脚点" : "天气适宜，按顺路好停优先推荐");
+  const timeBadge = formatWeatherTimeBadge(w);
+  tipEl.textContent = timeBadge ? `${baseTip} · ${timeBadge}` : baseTip;
   tipEl.className = `weather-tip${isColdOrBad ? " warm-note" : ""}`;
+  if (barEl) {
+    barEl.title = w?.reporttime
+      ? `高德天气发布时间：${w.reporttime}（点击立即刷新）`
+      : "点击立即刷新高德实时天气";
+  }
+}
+
+async function fetchLiveWeather(target, opts = {}) {
+  const t = target || state.weatherTarget;
+  if (!t) return false;
+  if (state.weatherDebounceTimer) {
+    clearTimeout(state.weatherDebounceTimer);
+    state.weatherDebounceTimer = null;
+  }
+  const seq = ++state.weatherReqSeq; // 序号守卫：丢弃慢返回的过期地点天气，防止覆盖新地点
+  const tipEl = $("weather-tip");
+  if (opts.showLoading && tipEl) {
+    tipEl.textContent = "正在同步高德实时天气...";
+  }
+  const params = new URLSearchParams();
+  if (t.adcode) params.set("adcode", String(t.adcode));
+  if (t.city) params.set("city", String(t.city));
+  if (t.address) params.set("address", String(t.address));
+  if (Number.isFinite(Number(t.lng)) && Number.isFinite(Number(t.lat))) {
+    params.set("lng", String(t.lng));
+    params.set("lat", String(t.lat));
+  }
+  params.set("_t", String(Date.now())); // 破除代理/浏览器缓存
+
+  try {
+    const resp = await fetch(`/api/amap/weather?${params.toString()}`, { cache: "no-store" });
+    const data = await resp.json();
+    if (seq !== state.weatherReqSeq) return false;
+    if (data?.trace_logs?.length) {
+      state.traceLogger.appendLive(data.trace_logs, opts.reason || "高德实时天气");
+    }
+    if (data?.ok && data.weather) {
+      state.weatherTarget = {
+        ...t,
+        adcode: data.weather.adcode || t.adcode || "",
+        city: data.weather.city || t.city || "",
+      };
+      state.weatherLastFetchedAt = Date.now();
+      updateWeatherBar(data.weather, state.riderWeatherAlert);
+      return true;
+    }
+  } catch (err) {
+    console.warn("Live weather fetch warning:", err);
+  }
+  if (seq === state.weatherReqSeq && opts.showLoading && state.currentWeather) {
+    updateWeatherBar(state.currentWeather, state.riderWeatherAlert);
+  }
+  return false;
+}
+
+function scheduleLocationWeatherSync(target, delayMs = 650, reason = "切换地点实时天气") {
+  if (state.weatherDebounceTimer) clearTimeout(state.weatherDebounceTimer);
+  state.weatherDebounceTimer = setTimeout(() => {
+    state.weatherDebounceTimer = null;
+    fetchLiveWeather(target, { reason });
+  }, delayMs);
+}
+
+function startRealtimeTimers() {
+  // 每 10 分钟按当前活跃地点自动刷新一次高德实时天气
+  setInterval(() => {
+    if (document.visibilityState === "visible") {
+      fetchLiveWeather(state.weatherTarget, { reason: "定时同步高德实况" });
+    }
+  }, 10 * 60 * 1000);
+
+  // 每分钟更新“按当前时间（自动）”时段提示，保持页面时间显示实时准确
+  setInterval(() => {
+    if (state.riderTimeSlot === "auto") {
+      updateSlotHintText("auto");
+    }
+  }, 60 * 1000);
+
+  // 切回浏览器标签页时若距上次同步超过 5 分钟，立即刷新实况天气
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (state.riderTimeSlot === "auto") updateSlotHintText("auto");
+    if (Date.now() - state.weatherLastFetchedAt >= 5 * 60 * 1000) {
+      fetchLiveWeather(state.weatherTarget, { reason: "切回前台同步实况" });
+    }
+  });
 }
 
 function bindGlobalEvents() {
@@ -296,8 +417,30 @@ function bindGlobalEvents() {
     state.riderTimeSlot = e.target.value;
     updateSlotHintText(state.riderTimeSlot);
   });
+  $("rider-city-input").addEventListener("change", () => {
+    const city = $("rider-city-input").value.trim();
+    if (city) {
+      state.riderExactCoords = null;
+      scheduleLocationWeatherSync({ city }, 120, "切换城市实时天气"); // 改城市后立刻按新城市同步实况
+    }
+  });
   $("rider-addr-input").addEventListener("input", () => {
     state.riderExactCoords = null;
+    const city = $("rider-city-input").value.trim();
+    const address = $("rider-addr-input").value.trim();
+    if (address.length >= 2) {
+      scheduleLocationWeatherSync({ city, address }, 750, "输入地点实时天气");
+    }
+  });
+  $("rider-addr-input").addEventListener("change", () => {
+    const city = $("rider-city-input").value.trim();
+    const address = $("rider-addr-input").value.trim();
+    if (address || city) {
+      scheduleLocationWeatherSync({ city, address }, 120, "切换地点实时天气");
+    }
+  });
+  document.querySelector(".weather-bar")?.addEventListener("click", () => {
+    fetchLiveWeather(state.weatherTarget, { reason: "手动刷新实时天气", showLoading: true });
   });
   $("btn-clear-dest").addEventListener("click", () => {
     $("rider-dest-input").value = "";
@@ -306,7 +449,7 @@ function bindGlobalEvents() {
   $("btn-use-location").addEventListener("click", () => locateCurrentPosition());
   $("rider-weather-check").addEventListener("change", (e) => {
     state.riderWeatherAlert = e.target.checked;
-    updateWeatherBar(state.riderPlanResult?.weather, state.riderWeatherAlert);
+    updateWeatherBar(state.currentWeather || state.riderPlanResult?.weather, state.riderWeatherAlert);
   });
   $("rider-plan-btn").addEventListener("click", () => executeLiveRiderPlan());
 
@@ -879,6 +1022,11 @@ async function locateCurrentPosition() {
     if (info?.trace_logs?.length) {
       state.traceLogger.appendLive(info.trace_logs, "当前位置解析");
     }
+    // 定位成功后立即按真实定位区县同步高德实况天气
+    fetchLiveWeather(
+      { adcode: info?.adcode || "", lng: info?.lng, lat: info?.lat, city: info?.city || "", address: info?.address || "" },
+      { reason: "当前定位实时天气", showLoading: true }
+    );
     btn.disabled = false;
     btn.textContent = "📍 已定位当前位置";
     setTimeout(() => {
@@ -972,7 +1120,25 @@ async function executeLiveRiderPlan(voiceOpts = {}) {
     if (liveData.trace_logs?.length) {
       state.traceLogger.appendLive(liveData.trace_logs, "顺路补给实时规划");
     }
-    updateWeatherBar(liveData.weather, state.riderWeatherAlert);
+    if (state.weatherDebounceTimer) {
+      clearTimeout(state.weatherDebounceTimer);
+      state.weatherDebounceTimer = null;
+    }
+    state.weatherTarget = {
+      adcode: liveData.origin?.adcode || liveData.weather?.adcode || "",
+      city: liveData.origin?.city || payload.city,
+      address: liveData.origin?.name || payload.address,
+      lng: liveData.origin?.lng,
+      lat: liveData.origin?.lat,
+    };
+    if (liveData.weather?.source === "amap_live") {
+      state.weatherReqSeq += 1; // 防止旧地点的在途天气请求晚到并覆盖最新规划天气
+      state.weatherLastFetchedAt = Date.now();
+      updateWeatherBar(liveData.weather, state.riderWeatherAlert);
+    } else {
+      // 规划主请求中若天气子查询偶发限流，单独补拉一次实时天气确保准确
+      fetchLiveWeather(state.weatherTarget, { reason: "补拉高德实时天气" });
+    }
     renderRiderPlanUI();
     try {
       state.riderMap?.renderRiderPlan(liveData, 0);
@@ -991,7 +1157,8 @@ async function executeLiveRiderPlan(voiceOpts = {}) {
       state.riderWeatherAlert
     );
     state.riderSelectedIdx = 0;
-    updateWeatherBar(state.riderPlanResult.weather, state.riderWeatherAlert);
+    const fallbackWeather = state.riderPlanResult.weather ? { ...state.riderPlanResult.weather, source: "snapshot" } : null;
+    updateWeatherBar(fallbackWeather, state.riderWeatherAlert);
     renderRiderPlanUI();
     try {
       state.riderMap?.renderRiderPlan(state.riderPlanResult, 0);
@@ -1221,7 +1388,13 @@ async function runCustomAreaAnalysis() {
         state.traceLogger.appendLive(data.trace_logs, `自定义区域选址评估(${dist.name})`);
       }
       if (data.weather) {
-        updateWeatherBar(data.weather, false);
+        state.weatherTarget = { adcode: dist.adcode || data.weather.adcode || "", city: dist.district, address: dist.name, lng: dist.center?.[0], lat: dist.center?.[1] };
+        if (data.weather.source === "amap_live") {
+          state.weatherLastFetchedAt = Date.now();
+          updateWeatherBar(data.weather, false);
+        } else {
+          fetchLiveWeather(state.weatherTarget, { reason: "补拉评估区实时天气" });
+        }
       }
       // 取消固定5试点的高亮，并把新评估区加为一个可切换临时标签
       renderDistrictChips();
@@ -1269,6 +1442,10 @@ function renderDistrictChips() {
       document.querySelectorAll(".district-chip").forEach((el) => el.classList.remove("active"));
       btn.classList.add("active");
       refreshSandbox();
+      fetchLiveWeather(
+        { adcode: d.adcode || "", city: d.district || "北京", address: d.name || "", lng: d.center?.[0], lat: d.center?.[1] },
+        { reason: `切换街区实时天气(${d.name})` }
+      );
     });
     wrap.appendChild(btn);
   });
@@ -1547,7 +1724,13 @@ async function runCustomCanteenAnalysis() {
         state.traceLogger.appendLive(data.trace_logs, `友好餐馆实时评估(${dist.name})`);
       }
       if (data.weather) {
-        updateWeatherBar(data.weather, false);
+        state.weatherTarget = { adcode: dist.adcode || data.weather.adcode || "", city: dist.district, address: dist.name, lng: dist.center?.[0], lat: dist.center?.[1] };
+        if (data.weather.source === "amap_live") {
+          state.weatherLastFetchedAt = Date.now();
+          updateWeatherBar(data.weather, false);
+        } else {
+          fetchLiveWeather(state.weatherTarget, { reason: "补拉餐馆评估区实时天气" });
+        }
       }
       renderDistrictChips();
       $("canteen-filter-select").value = dist.id;
